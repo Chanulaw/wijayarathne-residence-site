@@ -1,15 +1,11 @@
-import { env } from 'cloudflare:workers';
 import type { Inquiry } from './bookings';
 
-interface EmailEnv {
-  RESEND_API_KEY?: string;
-  NOTIFY_EMAIL?: string;
-  NOTIFY_FROM?: string;
+function getEnv(key: string): string {
+  return (process.env[key] ?? (import.meta.env as Record<string, string | undefined>)[key] ?? '').trim();
 }
 
 export function isEmailConfigured(fallbackEmail = ''): boolean {
-  const e = env as unknown as EmailEnv;
-  return Boolean(e.RESEND_API_KEY?.trim() && (e.NOTIFY_EMAIL?.trim() || fallbackEmail.trim()));
+  return Boolean(getEnv('RESEND_API_KEY') && (getEnv('NOTIFY_EMAIL') || fallbackEmail.trim()));
 }
 
 function esc(s: string): string {
@@ -26,12 +22,11 @@ export async function sendBookingAlert(
   fallbackEmail: string,
   siteOrigin: string,
 ): Promise<boolean> {
-  const e = env as unknown as EmailEnv;
-  const apiKey = e.RESEND_API_KEY?.trim();
-  const to = e.NOTIFY_EMAIL?.trim() || fallbackEmail.trim();
+  const apiKey = getEnv('RESEND_API_KEY');
+  const to = getEnv('NOTIFY_EMAIL') || fallbackEmail.trim();
   if (!apiKey || !to) return false;
 
-  const from = e.NOTIFY_FROM?.trim() || `${siteName} <onboarding@resend.dev>`;
+  const from = getEnv('NOTIFY_FROM') || `${siteName} <onboarding@resend.dev>`;
   const adminUrl = `${siteOrigin}/admin`;
   const subject = `New booking enquiry: ${inquiry.name} (${inquiry.checkIn} to ${inquiry.checkOut})`;
 

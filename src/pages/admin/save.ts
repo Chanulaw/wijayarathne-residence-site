@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
-import { env } from 'cloudflare:workers';
 import { isAdmin, sameSite } from '../../lib/auth';
 import { clean } from '../../lib/content';
+import { kvSet } from '../../lib/store';
 import defaults from '../../data/content.json';
 
 export const POST: APIRoute = async ({ request, cookies }) => {
@@ -10,6 +10,6 @@ export const POST: APIRoute = async ({ request, cookies }) => {
   if (!request.headers.get('content-type')?.startsWith('application/json')) return new Response('Bad request.', { status: 415 });
   const body = await request.json().catch(() => null);
   if (!body) return new Response('Bad request.', { status: 400 });
-  await env.CONTENT.put('content', JSON.stringify(clean(defaults, body)));
+  await kvSet('content', clean(defaults, body));
   return new Response('Saved.');
 };

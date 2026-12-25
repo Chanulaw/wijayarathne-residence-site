@@ -5,16 +5,19 @@
   "scripts": {
     "dev": "astro dev",
     "build": "astro build",
-    "preview": "astro build && wrangler dev",
-    "deploy": "astro build && wrangler deploy"
+    "preview": "astro preview",
+    "deploy": "vercel --prod"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "dependencies": {
     "@astrojs/cloudflare": "^14.4.11",
+    "@astrojs/vercel": "^12.0.3",
     "@fontsource/figtree": "^5.3.1",
     "@fontsource/young-serif": "^5.3.1",
+    "@upstash/redis": "^1.41.1",
+    "@vercel/blob": "^3.0.1",
     "astro": "^7.5.3"
   },
   "type": "module",

@@ -1,9 +1,9 @@
 import type { APIRoute } from 'astro';
-import { env } from 'cloudflare:workers';
 import { sameSite } from '../../lib/auth';
 import { addInquiry, expandNights, isIsoDate } from '../../lib/bookings';
 import { getContent } from '../../lib/content';
 import { sendBookingAlert } from '../../lib/email';
+import { getClientIp, kvGet, kvSet } from '../../lib/store';
 
 export const POST: APIRoute = async ({ request }) => {
   if (!sameSite(request)) return new Response('Not allowed.', { status: 403 });
@@ -11,9 +11,9 @@ export const POST: APIRoute = async ({ request }) => {
     return new Response('Bad request.', { status: 415 });
   }
 
-  const ip = request.headers.get('cf-connecting-ip') ?? 'local';
+  const ip = getClientIp(request);
   const rateKey = `inq:${ip}`;
-  const count = Number(await env.CONTENT.get(rateKey)) || 0;
+  const count = Number(await kvGet<string | number>(rateKey)) || 0;
   if (count >= 10) return new Response('Too many requests. Please try again later.', { status: 429 });
 
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
@@ -37,7 +37,7 @@ export const POST: APIRoute = async ({ request }) => {
   if (!nights) return new Response('Invalid date range.', { status: 400 });
 
   const entry = await addInquiry({ name, contact, checkIn, checkOut, nights, guests, room, estimate, note });
-  await env.CONTENT.put(rateKey, String(count + 1), { expirationTtl: 3600 });
+  await kvSet(rateKey, count + 1, 3600);
 
   const { site } = await getContent();
   const emailed = await sendBookingAlert(entry, site.name, site.email, new URL(request.url).origin);

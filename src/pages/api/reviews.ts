@@ -1,7 +1,7 @@
 import type { APIRoute } from 'astro';
-import { env } from 'cloudflare:workers';
 import { sameSite } from '../../lib/auth';
 import { addGuestReview } from '../../lib/reviews';
+import { getClientIp, kvGet, kvSet } from '../../lib/store';
 
 export const POST: APIRoute = async ({ request }) => {
   if (!sameSite(request)) return new Response('Not allowed.', { status: 403 });
@@ -9,9 +9,9 @@ export const POST: APIRoute = async ({ request }) => {
     return new Response('Bad request.', { status: 415 });
   }
 
-  const ip = request.headers.get('cf-connecting-ip') ?? 'local';
+  const ip = getClientIp(request);
   const rateKey = `rev:${ip}`;
-  const count = Number(await env.CONTENT.get(rateKey)) || 0;
+  const count = Number(await kvGet<string | number>(rateKey)) || 0;
   if (count >= 5) return new Response('Too many reviews submitted recently. Please try again later.', { status: 429 });
 
   const body = (await request.json().catch(() => null)) as Record<string, unknown> | null;
@@ -26,7 +26,7 @@ export const POST: APIRoute = async ({ request }) => {
   if (quote.length < 5) return new Response('Please write a short review.', { status: 400 });
 
   const review = await addGuestReview({ author, country, rating, quote });
-  await env.CONTENT.put(rateKey, String(count + 1), { expirationTtl: 3600 });
+  await kvSet(rateKey, count + 1, 3600);
 
   return new Response(JSON.stringify({ ok: true, review }), {
     headers: { 'Content-Type': 'application/json' },

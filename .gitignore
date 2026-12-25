@@ -3,3 +3,7 @@ dist
 .astro
 .dev.vars
 .wrangler
+.vercel
+.data
+.env
+.env.local

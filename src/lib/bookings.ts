@@ -1,4 +1,4 @@
-import { env } from 'cloudflare:workers';
+import { kvGet, kvSet } from './store';
 
 export type Availability = Record<string, string[]>;
 export type InquiryStatus = 'new' | 'confirmed' | 'declined';
@@ -52,13 +52,13 @@ export function cleanAvailability(input: unknown): Availability {
 }
 
 export async function getAvailability(): Promise<Availability> {
-  const saved = await env.CONTENT.get<unknown>('availability', 'json');
+  const saved = await kvGet<unknown>('availability');
   return cleanAvailability(saved);
 }
 
 export async function saveAvailability(data: Availability): Promise<Availability> {
   const cleaned = cleanAvailability(data);
-  await env.CONTENT.put('availability', JSON.stringify(cleaned));
+  await kvSet('availability', cleaned);
   return cleaned;
 }
 
@@ -83,14 +83,14 @@ export async function blockRoomDates(
 }
 
 export async function getInquiries(): Promise<Inquiry[]> {
-  const saved = await env.CONTENT.get<unknown>('inquiries', 'json');
+  const saved = await kvGet<unknown>('inquiries');
   if (!Array.isArray(saved)) return [];
   return saved.filter((x): x is Inquiry => Boolean(x && typeof x === 'object' && typeof (x as Inquiry).id === 'string'));
 }
 
 export async function saveInquiries(list: Inquiry[]): Promise<Inquiry[]> {
   const trimmed = list.slice(0, 200);
-  await env.CONTENT.put('inquiries', JSON.stringify(trimmed));
+  await kvSet('inquiries', trimmed);
   return trimmed;
 }
 

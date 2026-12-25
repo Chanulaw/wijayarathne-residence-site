@@ -1,11 +1,11 @@
-import { env } from 'cloudflare:workers';
 import defaults from '../data/content.json';
+import { kvGet } from './store';
 
 export type Content = typeof defaults;
 
 /** Saved content from the admin page, falling back to the file in src/data. */
 export async function getContent(): Promise<Content> {
-  const saved = await env.CONTENT.get<Partial<Content>>('content', 'json');
+  const saved = await kvGet<Partial<Content>>('content');
   return saved ? clean(defaults, saved) : defaults;
 }
 

@@ -9,12 +9,13 @@ import { getContent } from '../../lib/content';
 import { getAvailability, getInquiries } from '../../lib/bookings';
 import { getGuestReviews } from '../../lib/reviews';
 import { isEmailConfigured } from '../../lib/email';
+import { getClientIp } from '../../lib/store';
 
 let error = '';
 if (Astro.request.method === 'POST') {
   const form = await Astro.request.formData();
   if (form.has('logout')) { logOut(Astro.cookies); return Astro.redirect('/admin'); }
-  const ip = Astro.request.headers.get('cf-connecting-ip') ?? 'local';
+  const ip = getClientIp(Astro.request);
   error = (await logIn(String(form.get('password') ?? ''), ip, Astro.cookies, Astro.url.protocol === 'https:')) ?? '';
   if (!error) return Astro.redirect('/admin');
 }

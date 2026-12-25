@@ -1,4 +1,4 @@
-import { env } from 'cloudflare:workers';
+import { kvGet, kvSet } from './store';
 
 export interface GuestReview {
   id: string;
@@ -11,7 +11,7 @@ export interface GuestReview {
 }
 
 export async function getGuestReviews(): Promise<GuestReview[]> {
-  const saved = await env.CONTENT.get<unknown>('guest_reviews', 'json');
+  const saved = await kvGet<unknown>('guest_reviews');
   if (!Array.isArray(saved)) return [];
   return saved.filter((x): x is GuestReview => Boolean(x && typeof x === 'object' && typeof (x as GuestReview).id === 'string'));
 }
@@ -33,13 +33,13 @@ export async function addGuestReview(input: {
     date: now.toLocaleDateString('en-US', { month: 'short', year: 'numeric' }),
     quote: input.quote,
   };
-  await env.CONTENT.put('guest_reviews', JSON.stringify([entry, ...list].slice(0, 100)));
+  await kvSet('guest_reviews', [entry, ...list].slice(0, 100));
   return entry;
 }
 
 export async function deleteGuestReview(id: string): Promise<GuestReview[]> {
   const list = await getGuestReviews();
   const next = list.filter((r) => r.id !== id);
-  await env.CONTENT.put('guest_reviews', JSON.stringify(next));
+  await kvSet('guest_reviews', next);
   return next;
 }

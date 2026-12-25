@@ -1,11 +1,11 @@
-import { env } from 'cloudflare:workers';
 import type { AstroCookies } from 'astro';
+import { kvGet, kvSet } from './store';
 
 const NAME = 'admin';
 const HOURS = 8;
 const enc = new TextEncoder();
 
-const password = () => (env as unknown as { ADMIN_PASSWORD?: string }).ADMIN_PASSWORD ?? '';
+const password = () => process.env.ADMIN_PASSWORD ?? import.meta.env.ADMIN_PASSWORD ?? '';
 export const passwordIsSet = () => password().length >= 10;
 
 async function sign(text: string) {
@@ -31,10 +31,10 @@ export async function isAdmin(cookies: AstroCookies) {
 export async function logIn(attempt: string, ip: string, cookies: AstroCookies, secure: boolean) {
   if (!passwordIsSet()) return 'Set the ADMIN_PASSWORD secret (10 characters or more) first.';
   const key = `tries:${ip}`;
-  const tries = Number(await env.CONTENT.get(key)) || 0;
+  const tries = Number(await kvGet<string | number>(key)) || 0;
   if (tries >= 8) return 'Too many tries. Wait 15 minutes and try again.';
   if (!same(await sign(attempt), await sign(password()))) {
-    await env.CONTENT.put(key, String(tries + 1), { expirationTtl: 900 });
+    await kvSet(key, tries + 1, 900);
     return 'That password is not right.';
   }
   const expires = String(Date.now() + HOURS * 3600_000);
