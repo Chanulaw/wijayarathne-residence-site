@@ -101,3 +101,36 @@ footer{display:flex;flex-wrap:wrap;gap:1rem 5rem;padding-bottom:5.5rem}
 dialog form{display:flex;justify-content:center;gap:.6rem}
 @media(max-width:720px){.places{grid-template-columns:1fr}.room:nth-of-type(even)>.frame{order:0}.hero{height:86vh}.drift{height:45vh}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}.strip{overflow-x:auto}}
+
+/* contact page: availability calendar & stay calculator */
+.contact-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(1.5rem,5vw,4rem);align-items:start}
+.date-row{display:grid;grid-template-columns:1fr 1fr;gap:.8rem}
+.calc{background:#f7f2e7;border:1px solid var(--sand);border-radius:4px;padding:.75rem 1rem;font-size:.98rem}
+.cal-box{background:#fff;border:1px solid var(--sand);border-radius:6px;padding:1.25rem;box-shadow:0 4px 18px rgba(59,29,16,.06)}
+.cal-top{display:flex;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:.9rem}
+.cal-top h2{font-size:1.5rem;margin:0}
+.cal-nav{display:flex;align-items:center;gap:.5rem}
+.cal-nav strong{min-width:8.5rem;text-align:center;font-weight:600}
+.cal-btn{background:var(--wall);border:1px solid var(--sand);color:var(--teak);border-radius:4px;width:2rem;height:2rem;font:600 1rem Figtree,sans-serif;cursor:pointer}
+.cal-btn:hover{background:var(--sand)}
+.cal-rooms{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:1rem}
+.cal-pill{background:var(--wall);border:1px solid var(--sand);color:var(--teak);border-radius:99px;padding:.3rem .75rem;font:600 .88rem Figtree,sans-serif;cursor:pointer}
+.cal-pill[aria-pressed="true"]{background:var(--teak);border-color:var(--teak);color:#fff}
+.cal-days-head,.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:.3rem;text-align:center}
+.cal-days-head{font-size:.8rem;font-weight:600;opacity:.65;margin-bottom:.35rem}
+.cal-day{aspect-ratio:1;border:1px solid #ece3d2;background:#fff;color:var(--teak);border-radius:4px;font:600 .9rem Figtree,sans-serif;cursor:pointer;display:grid;place-items:center;padding:0}
+.cal-day:hover:not(:disabled){border-color:var(--lacquer);background:#f0f7fa}
+.cal-day.today{box-shadow:inset 0 0 0 2px var(--lacquer)}
+.cal-day.booked{background:#f7e2dc;border-color:#e4b5a7;color:#8f4526;text-decoration:line-through}
+.cal-day.picked{background:var(--turmeric);border-color:var(--turmeric);color:var(--teak);text-decoration:none}
+.cal-day.picked.booked{background:#d96d3b;border-color:#b34d24;color:#fff;text-decoration:line-through}
+.cal-day.past{opacity:.35;cursor:default;background:var(--wall)}
+.cal-legend{display:flex;flex-wrap:wrap;gap:1rem;margin-top:1rem;font-size:.86rem}
+.cal-legend span{display:inline-flex;align-items:center;gap:.4rem}
+.swatch{display:inline-block;width:.9rem;height:.9rem;border-radius:3px;border:1px solid #d9cbb3}
+.swatch.free{background:#fff}
+.swatch.booked{background:#f7e2dc;border-color:#e4b5a7}
+.swatch.picked{background:var(--turmeric);border-color:var(--turmeric)}
+.cal-hint{font-size:.86rem;opacity:.75;margin:.75rem 0 0}
+@media(max-width:860px){.contact-grid{grid-template-columns:1fr}}
+@media(max-width:480px){.date-row{grid-template-columns:1fr}}

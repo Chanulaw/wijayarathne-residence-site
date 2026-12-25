@@ -6,6 +6,7 @@ import '../../styles/site.css';
 import '../../styles/admin.css';
 import { isAdmin, logIn, logOut } from '../../lib/auth';
 import { getContent } from '../../lib/content';
+import { getAvailability, getInquiries } from '../../lib/bookings';
 
 let error = '';
 if (Astro.request.method === 'POST') {
@@ -15,8 +16,10 @@ if (Astro.request.method === 'POST') {
   error = (await logIn(String(form.get('password') ?? ''), ip, Astro.cookies, Astro.url.protocol === 'https:')) ?? '';
   if (!error) return Astro.redirect('/admin');
 }
-const authed = await isAdmin(Astro.cookies);
-const content = authed ? await getContent() : null;
+const authed = await isAdmin(cookies);
+const [content, availability, inquiries] = authed
+  ? await Promise.all([getContent(), getAvailability(), getInquiries()])
+  : [null, null, null];
 Astro.response.headers.set('Cache-Control', 'no-store');
 ---
 <!DOCTYPE html>
@@ -44,6 +47,8 @@ Astro.response.headers.set('Cache-Control', 'no-store');
       <div id="editor"></div>
       <div class="save"><p id="msg" role="status">No changes yet.</p><button class="button" id="save" type="button">Save changes</button></div>
       <script type="application/json" id="data" is:inline set:html={JSON.stringify(content).replace(/</g, '\\u003c')} />
+      <script type="application/json" id="availability-data" is:inline set:html={JSON.stringify(availability).replace(/</g, '\\u003c')} />
+      <script type="application/json" id="inquiries-data" is:inline set:html={JSON.stringify(inquiries).replace(/</g, '\\u003c')} />
       <script src="../../scripts/admin.ts"></script>
     </>
   )}

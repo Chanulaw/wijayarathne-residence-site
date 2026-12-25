@@ -1,45 +1,330 @@
 ---
 import Base from '../layouts/Base.astro';
 import { getContent } from '../lib/content';
-const { site, rooms } = await getContent();
+import { getAvailability } from '../lib/bookings';
+
+const [{ site, rooms }, availability] = await Promise.all([getContent(), getAvailability()]);
+const bookingData = {
+  rooms: rooms.map((r) => ({ name: r.name, price: r.price })),
+  availability,
+};
 ---
-<Base title="Contact" description="Send a booking enquiry to Wijayarathne Residence.">
-  <section class="wrap split">
+<Base title="Contact" description="Check room availability and send a booking enquiry to Wijayarathne Residence.">
+  <section class="wrap contact-grid">
     <div>
       <h1>Ask about your dates</h1>
-      <p>Bookings: <strong>{site.contactName}</strong>, <a href={`tel:+${site.whatsapp}`}>{site.phone}</a></p>
+      <p>Check open dates on the calendar, then send your enquiry below. Direct contact: <strong>{site.contactName}</strong>, <a href={`tel:+${site.whatsapp}`}>{site.phone}</a>.</p>
       <form class="enquiry" id="enquiry" data-wa={site.whatsapp}>
         <label>Your name<input name="name" autocomplete="name" required /></label>
-        <label>Arrival<input name="in" type="date" required /></label>
-        <label>Departure<input name="out" type="date" required /></label>
-        <label>Guests<input name="guests" type="number" min="1" max="20" value="2" required /></label>
-        <label>Room<select name="room"><option>Any room</option>{rooms.map((r) => <option>{r.name}</option>)}<option>All rooms</option></select></label>
-        <label>Anything else?<textarea name="note" rows="3"></textarea></label>
-        <button class="button">Write my message</button>
+        <label>Email or phone (optional)<input name="contact" autocomplete="email" placeholder="So we can reply even without WhatsApp" /></label>
+        <div class="date-row">
+          <label>Arrival<input name="in" type="date" required /></label>
+          <label>Departure<input name="out" type="date" required /></label>
+        </div>
+        <div class="date-row">
+          <label>Guests<input name="guests" type="number" min="1" max="20" value="2" required /></label>
+          <label>Room<select name="room"><option>Any room</option>{rooms.map((r) => <option>{r.name}</option>)}<option>All rooms</option></select></label>
+        </div>
+        <div id="calc" class="calc" hidden></div>
+        <p id="cal-warn" class="todo" hidden role="alert"></p>
+        <label>Anything else?<textarea name="note" rows="3" placeholder="Arrival time, airport pickup, special requests…"></textarea></label>
+        <button class="button" id="submit-btn" type="submit">Send booking enquiry</button>
         <p id="status" role="status"></p>
         <textarea id="out" rows="6" readonly hidden aria-label="Your message"></textarea>
-        <a class="button" id="send" hidden target="_blank" rel="noopener">Open in WhatsApp</a>
+        <a class="button gold" id="send" hidden target="_blank" rel="noopener">Open in WhatsApp</a>
       </form>
     </div>
-    <img src="/img/doors.webp" alt="Veranda with teak doors, a bench and wooden chairs" />
+
+    <aside class="cal-box" aria-label="Room availability calendar">
+      <div class="cal-top">
+        <h2>Availability</h2>
+        <div class="cal-nav">
+          <button type="button" class="cal-btn" id="cal-prev" aria-label="Previous month">←</button>
+          <strong id="cal-month"></strong>
+          <button type="button" class="cal-btn" id="cal-next" aria-label="Next month">→</button>
+        </div>
+      </div>
+      <div class="cal-rooms" id="cal-rooms" role="group" aria-label="Filter by room"></div>
+      <div class="cal-days-head" aria-hidden="true">
+        <span>Sun</span><span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span>
+      </div>
+      <div class="cal-grid" id="cal-grid"></div>
+      <div class="cal-legend">
+        <span><i class="swatch free"></i>Available</span>
+        <span><i class="swatch booked"></i>Booked</span>
+        <span><i class="swatch picked"></i>Your dates</span>
+      </div>
+      <p class="cal-hint">Tip: click a start date and an end date on the calendar to fill in your stay.</p>
+    </aside>
   </section>
+
+  <script type="application/json" id="booking-data" is:inline set:html={JSON.stringify(bookingData).replace(/</g, '\\u003c')} />
   <script>
+    type RoomInfo = { name: string; price: string };
+    type BookingData = { rooms: RoomInfo[]; availability: Record<string, string[]> };
+
+    const { rooms, availability } = JSON.parse(document.getElementById('booking-data')!.textContent!) as BookingData;
+    const roomNames = rooms.map((r) => r.name);
+    const bookedSets = new Map(roomNames.map((n) => [n, new Set(availability[n] ?? [])]));
+
     const f = document.getElementById('enquiry') as HTMLFormElement;
+    const inEl = f.elements.namedItem('in') as HTMLInputElement;
+    const outEl = f.elements.namedItem('out') as HTMLInputElement;
+    const roomEl = f.elements.namedItem('room') as HTMLSelectElement;
+    const calcEl = document.getElementById('calc')!;
+    const warnEl = document.getElementById('cal-warn')!;
+    const statusEl = document.getElementById('status')!;
+    const outText = document.getElementById('out') as HTMLTextAreaElement;
+    const sendEl = document.getElementById('send') as HTMLAnchorElement;
+    const submitBtn = document.getElementById('submit-btn') as HTMLButtonElement;
+
+    const calMonth = document.getElementById('cal-month')!;
+    const calGrid = document.getElementById('cal-grid')!;
+    const calRooms = document.getElementById('cal-rooms')!;
+
+    const todayIso = new Date().toISOString().slice(0, 10);
+    inEl.min = todayIso;
+    outEl.min = todayIso;
+
     const wanted = new URLSearchParams(location.search).get('room');
-    const select = f.elements.namedItem('room') as HTMLSelectElement;
-    if (wanted && [...select.options].some((o) => o.value === wanted)) select.value = wanted;
-    f.addEventListener('submit', e => {
+    if (wanted && [...roomEl.options].some((o) => o.value === wanted)) roomEl.value = wanted;
+
+    const now = new Date();
+    let viewYear = now.getFullYear();
+    let viewMonth = now.getMonth();
+    let lastEstimate = '';
+
+    const iso = (y: number, m: number, d: number) =>
+      `${y}-${String(m + 1).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+
+    function expandNights(start: string, end: string): string[] {
+      if (!start || !end || end <= start) return [];
+      const res: string[] = [];
+      const a = new Date(`${start}T00:00:00Z`).getTime();
+      const b = new Date(`${end}T00:00:00Z`).getTime();
+      for (let t = a; t < b && res.length < 90; t += 86_400_000) res.push(new Date(t).toISOString().slice(0, 10));
+      return res;
+    }
+
+    function isDayBooked(date: string, selectedRoom: string): boolean {
+      if (!roomNames.length) return false;
+      if (selectedRoom === 'Any room') return roomNames.every((n) => bookedSets.get(n)?.has(date));
+      if (selectedRoom === 'All rooms') return roomNames.some((n) => bookedSets.get(n)?.has(date));
+      return Boolean(bookedSets.get(selectedRoom)?.has(date));
+    }
+
+    function parsePrice(raw: string): { amount: number; prefix: string; suffix: string } | null {
+      const m = (raw || '').trim().match(/^([^\d]*)(\d[\d,]*(?:\.\d{1,2})?)(.*)$/);
+      if (!m) return null;
+      const amount = Number(m[2].replace(/,/g, ''));
+      if (!Number.isFinite(amount) || amount <= 0) return null;
+      return { amount, prefix: m[1].trim(), suffix: m[3].replace(/\/?\s*(per\s*)?night/i, '').trim() };
+    }
+
+    function fmtMoney(amount: number, prefix: string, suffix: string): string {
+      const n = amount.toLocaleString('en-US', { maximumFractionDigits: 2 });
+      if (prefix) return `${prefix}${prefix.length > 1 ? ' ' : ''}${n}`;
+      if (suffix) return `${n} ${suffix}`;
+      return n;
+    }
+
+    function updateCalc() {
+      const nights = expandNights(inEl.value, outEl.value);
+      const selectedRoom = roomEl.value;
+      if (!nights.length) {
+        calcEl.hidden = true;
+        warnEl.hidden = true;
+        lastEstimate = '';
+        return;
+      }
+
+      const nightLabel = `${nights.length} ${nights.length === 1 ? 'night' : 'nights'}`;
+      let priceText = 'Rate confirmed on enquiry';
+      lastEstimate = nightLabel;
+
+      if (selectedRoom === 'All rooms') {
+        const parsed = rooms.map((r) => parsePrice(r.price));
+        if (parsed.length && parsed.every((p) => p !== null)) {
+          const sameCurrency = parsed.every((p) => p!.prefix === parsed[0]!.prefix && p!.suffix === parsed[0]!.suffix);
+          if (sameCurrency) {
+            const perNight = parsed.reduce((acc, p) => acc + p!.amount, 0);
+            const total = fmtMoney(perNight * nights.length, parsed[0]!.prefix, parsed[0]!.suffix);
+            priceText = `Estimated total: ${total} (${fmtMoney(perNight, parsed[0]!.prefix, parsed[0]!.suffix)} × ${nightLabel})`;
+            lastEstimate = `${total} (${nightLabel})`;
+          }
+        }
+      } else if (selectedRoom !== 'Any room') {
+        const room = rooms.find((r) => r.name === selectedRoom);
+        const p = room ? parsePrice(room.price) : null;
+        if (p) {
+          const total = fmtMoney(p.amount * nights.length, p.prefix, p.suffix);
+          const nightly = fmtMoney(p.amount, p.prefix, p.suffix);
+          priceText = `Estimated total: ${total} (${nightly} × ${nightLabel})`;
+          lastEstimate = `${total} (${nightLabel})`;
+        }
+      }
+
+      calcEl.innerHTML = `<strong>${nightLabel}</strong> · ${priceText}`;
+      calcEl.hidden = false;
+
+      const blocked = nights.filter((d) => isDayBooked(d, selectedRoom));
+      if (blocked.length) {
+        const list = blocked.slice(0, 4).join(', ') + (blocked.length > 4 ? ` (+${blocked.length - 4} more)` : '');
+        warnEl.textContent = selectedRoom === 'Any room'
+          ? `All rooms are already booked on: ${list}. Try different dates.`
+          : `${selectedRoom} is already booked on: ${list}. Try another room or different dates.`;
+        warnEl.hidden = false;
+      } else {
+        warnEl.hidden = true;
+      }
+    }
+
+    function renderRoomPills() {
+      const options = ['Any room', ...roomNames, 'All rooms'];
+      calRooms.replaceChildren(
+        ...options.map((opt) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.className = 'cal-pill';
+          b.textContent = opt;
+          b.setAttribute('aria-pressed', String(roomEl.value === opt));
+          b.addEventListener('click', () => {
+            roomEl.value = opt;
+            renderAll();
+          });
+          return b;
+        }),
+      );
+    }
+
+    function renderCalendar() {
+      const first = new Date(viewYear, viewMonth, 1);
+      calMonth.textContent = first.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+      const startOffset = first.getDay();
+      const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
+      const selectedRoom = roomEl.value;
+      const nights = new Set(expandNights(inEl.value, outEl.value));
+
+      const cells: HTMLElement[] = [];
+      for (let i = 0; i < startOffset; i++) {
+        const empty = document.createElement('span');
+        empty.className = 'cal-empty';
+        cells.push(empty);
+      }
+
+      for (let day = 1; day <= daysInMonth; day++) {
+        const d = iso(viewYear, viewMonth, day);
+        const past = d < todayIso;
+        const booked = isDayBooked(d, selectedRoom);
+        const isEdge = d === inEl.value || d === outEl.value;
+        const inRange = nights.has(d);
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'cal-day';
+        btn.textContent = String(day);
+        if (past) { btn.classList.add('past'); btn.disabled = true; }
+        if (booked) btn.classList.add('booked');
+        if (isEdge || inRange) btn.classList.add('picked');
+        if (d === todayIso) btn.classList.add('today');
+
+        btn.title = booked ? `${d}: Booked` : `${d}: Available`;
+        btn.addEventListener('click', () => {
+          if (!inEl.value || (inEl.value && outEl.value) || d <= inEl.value) {
+            inEl.value = d;
+            outEl.value = '';
+          } else {
+            outEl.value = d;
+          }
+          renderAll();
+        });
+        cells.push(btn);
+      }
+
+      calGrid.replaceChildren(...cells);
+    }
+
+    function renderAll() {
+      renderRoomPills();
+      renderCalendar();
+      updateCalc();
+    }
+
+    document.getElementById('cal-prev')!.addEventListener('click', () => {
+      viewMonth--;
+      if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+      renderCalendar();
+    });
+    document.getElementById('cal-next')!.addEventListener('click', () => {
+      viewMonth++;
+      if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+      renderCalendar();
+    });
+
+    inEl.addEventListener('change', () => {
+      if (inEl.value) {
+        const [y, m] = inEl.value.split('-').map(Number);
+        viewYear = y; viewMonth = m - 1;
+      }
+      renderAll();
+    });
+    outEl.addEventListener('change', renderAll);
+    roomEl.addEventListener('change', renderAll);
+
+    renderAll();
+
+    f.addEventListener('submit', async (e) => {
       e.preventDefault();
-      const v = Object.fromEntries(new FormData(f)) as Record<string,string>;
-      const status = document.getElementById('status')!;
-      const out = document.getElementById('out') as HTMLTextAreaElement;
-      const send = document.getElementById('send') as HTMLAnchorElement;
-      if (v.out <= v.in) { status.textContent = 'Choose a departure date after your arrival date.'; out.hidden = send.hidden = true; return; }
-      out.value = `Hello, I'm ${v.name}. Are you free from ${v.in} to ${v.out} for ${v.guests} guest(s)? Room: ${v.room}. ${v.note}`.trim();
-      out.hidden = false;
+      const v = Object.fromEntries(new FormData(f)) as Record<string, string>;
+      if (v.out <= v.in) {
+        statusEl.textContent = 'Choose a departure date after your arrival date.';
+        outText.hidden = sendEl.hidden = true;
+        return;
+      }
+
+      const nights = expandNights(v.in, v.out).length;
+      const summaryLine = lastEstimate ? `Stay: ${lastEstimate}.` : `Nights: ${nights}.`;
+      const contactLine = v.contact?.trim() ? ` Contact: ${v.contact.trim()}.` : '';
+      outText.value = `Hello, I'm ${v.name}. Are you free from ${v.in} to ${v.out} for ${v.guests} guest(s)? Room: ${v.room}. ${summaryLine}${contactLine} ${v.note}`.trim();
+
+      submitBtn.disabled = true;
+      statusEl.textContent = 'Saving your enquiry…';
+      let savedOk = false;
+      try {
+        const res = await fetch('/api/inquiry', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: v.name,
+            contact: v.contact ?? '',
+            checkIn: v.in,
+            checkOut: v.out,
+            guests: Number(v.guests) || 1,
+            room: v.room,
+            estimate: lastEstimate,
+            note: v.note ?? '',
+          }),
+        });
+        savedOk = res.ok;
+      } catch {
+        savedOk = false;
+      } finally {
+        submitBtn.disabled = false;
+      }
+
+      outText.hidden = false;
       const wa = f.dataset.wa;
-      if (wa) { send.href = `https://wa.me/${wa}?text=${encodeURIComponent(out.value)}`; send.hidden = false; status.textContent = 'Check your message, then open WhatsApp to send it.'; }
-      else status.textContent = 'Your message is ready to copy.';
+      if (wa) {
+        sendEl.href = `https://wa.me/${wa}?text=${encodeURIComponent(outText.value)}`;
+        sendEl.hidden = false;
+        statusEl.textContent = savedOk
+          ? 'Enquiry saved! You can also send it directly on WhatsApp below.'
+          : 'Check your message, then open WhatsApp to send it.';
+      } else {
+        statusEl.textContent = savedOk
+          ? 'Enquiry saved! We will get back to you soon.'
+          : 'Your message is ready to copy.';
+      }
     });
   </script>
 </Base>
