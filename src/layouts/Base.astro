@@ -1,0 +1,62 @@
+---
+import '@fontsource/young-serif/latin-400.css';
+import '@fontsource/figtree/latin-400.css';
+import '@fontsource/figtree/latin-600.css';
+import '../styles/site.css';
+import { getContent } from '../lib/content';
+const { title, description } = Astro.props;
+const { site } = await getContent();
+const nav = [['/', 'Home'], ['/rooms', 'Rooms'], ['/explore', 'Explore'], ['/gallery', 'Gallery'], ['/contact', 'Contact']];
+const tel = `tel:+${site.whatsapp || site.phone.replace(/\D/g, '')}`;
+const ld = { '@context': 'https://schema.org', '@type': 'LodgingBusiness', name: site.name, telephone: site.phone,
+  address: { '@type': 'PostalAddress', addressLocality: 'Thotagamuwa, Hikkaduwa', addressCountry: 'LK' } };
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>{title} | {site.name}</title>
+  <meta name="description" content={description} />
+  <link rel="icon" type="image/svg+xml" href="/logo.svg" />
+  <script type="application/ld+json" is:inline set:html={JSON.stringify(ld).replace(/</g, '\\u003c')} />
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <a class="brand" href="/"><img class="logo" src="/logo.svg" alt="" width="34" height="34" /><span>{site.name}</span></a>
+    <nav aria-label="Main">
+      {nav.map(([h, l]) => <a href={h} aria-current={h === Astro.url.pathname ? 'page' : undefined}>{l}</a>)}
+    </nav>
+  </header>
+  <main id="main"><slot /></main>
+  <div class="trim" aria-hidden="true"></div>
+  <footer>
+    <div>
+      <p class="brand"><img class="logo" src="/logo.svg" alt="" width="32" height="32" /><span>{site.name}</span></p>
+      <p>{site.area}</p>
+      {site.mapUrl && <p><a href={site.mapUrl}>Open the area in Google Maps</a></p>}
+    </div>
+    <div>
+      <p class="brand">Bookings</p>
+      <p>{site.contactName}<br /><a href={tel}>{site.phone}</a></p>
+      {site.email && <p><a href={`mailto:${site.email}`}>{site.email}</a></p>}
+    </div>
+  </footer>
+  {site.whatsapp && <a class="float" href={`https://wa.me/${site.whatsapp}`} target="_blank" rel="noopener">WhatsApp us</a>}
+  <script>
+    // A photo from another website that fails to load leaves a note instead of a broken icon.
+    document.querySelectorAll<HTMLImageElement>('.frame img[src^="http"]').forEach((img) => {
+      const swap = () => img.replaceWith(Object.assign(document.createElement('span'), { className: 'nophoto', textContent: 'Photo not available here' }));
+      if (img.complete && !img.naturalWidth) swap(); else img.addEventListener('error', swap);
+    });
+    // Photos and blocks ease in the first time they reach the screen.
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'IntersectionObserver' in window) {
+      const io = new IntersectionObserver((seen) => seen.forEach((e) => {
+        if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); }
+      }), { rootMargin: '0px 0px -8% 0px' });
+      document.querySelectorAll<HTMLElement>('[data-reveal]').forEach((n) => { n.classList.add('wait'); io.observe(n); });
+    }
+  </script>
+</body>
+</html>

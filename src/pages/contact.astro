@@ -1,0 +1,45 @@
+---
+import Base from '../layouts/Base.astro';
+import { getContent } from '../lib/content';
+const { site, rooms } = await getContent();
+---
+<Base title="Contact" description="Send a booking enquiry to Wijayarathne Residence.">
+  <section class="wrap split">
+    <div>
+      <h1>Ask about your dates</h1>
+      <p>Bookings: <strong>{site.contactName}</strong>, <a href={`tel:+${site.whatsapp}`}>{site.phone}</a></p>
+      <form class="enquiry" id="enquiry" data-wa={site.whatsapp}>
+        <label>Your name<input name="name" autocomplete="name" required /></label>
+        <label>Arrival<input name="in" type="date" required /></label>
+        <label>Departure<input name="out" type="date" required /></label>
+        <label>Guests<input name="guests" type="number" min="1" max="20" value="2" required /></label>
+        <label>Room<select name="room"><option>Any room</option>{rooms.map((r) => <option>{r.name}</option>)}<option>All rooms</option></select></label>
+        <label>Anything else?<textarea name="note" rows="3"></textarea></label>
+        <button class="button">Write my message</button>
+        <p id="status" role="status"></p>
+        <textarea id="out" rows="6" readonly hidden aria-label="Your message"></textarea>
+        <a class="button" id="send" hidden target="_blank" rel="noopener">Open in WhatsApp</a>
+      </form>
+    </div>
+    <img src="/img/doors.webp" alt="Veranda with teak doors, a bench and wooden chairs" />
+  </section>
+  <script>
+    const f = document.getElementById('enquiry') as HTMLFormElement;
+    const wanted = new URLSearchParams(location.search).get('room');
+    const select = f.elements.namedItem('room') as HTMLSelectElement;
+    if (wanted && [...select.options].some((o) => o.value === wanted)) select.value = wanted;
+    f.addEventListener('submit', e => {
+      e.preventDefault();
+      const v = Object.fromEntries(new FormData(f)) as Record<string,string>;
+      const status = document.getElementById('status')!;
+      const out = document.getElementById('out') as HTMLTextAreaElement;
+      const send = document.getElementById('send') as HTMLAnchorElement;
+      if (v.out <= v.in) { status.textContent = 'Choose a departure date after your arrival date.'; out.hidden = send.hidden = true; return; }
+      out.value = `Hello, I'm ${v.name}. Are you free from ${v.in} to ${v.out} for ${v.guests} guest(s)? Room: ${v.room}. ${v.note}`.trim();
+      out.hidden = false;
+      const wa = f.dataset.wa;
+      if (wa) { send.href = `https://wa.me/${wa}?text=${encodeURIComponent(out.value)}`; send.hidden = false; status.textContent = 'Check your message, then open WhatsApp to send it.'; }
+      else status.textContent = 'Your message is ready to copy.';
+    });
+  </script>
+</Base>

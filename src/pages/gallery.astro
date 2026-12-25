@@ -1,0 +1,34 @@
+---
+import Base from '../layouts/Base.astro';
+import { getContent } from '../lib/content';
+const { gallery } = await getContent();
+const small = (u: string) => u.replace(/^(\/img\/.+?)(-hd)?\.webp$/, '$1-s.webp');
+---
+<Base title="Gallery" description="Photos of Wijayarathne Residence in Thotagamuwa, Hikkaduwa.">
+  <section class="wrap">
+    <h1>Gallery</h1>
+    <div class="gallery">
+      {gallery.filter((g) => g.image).map((g) => <button type="button" data-full={g.image}><img src={small(g.image)} alt={g.alt} loading="lazy" /></button>)}
+    </div>
+    <dialog id="viewer" aria-label="Photo viewer"><img alt="" /><form method="dialog">
+      <button type="button" class="button" data-step="-1">Previous</button>
+      <button class="button">Close</button>
+      <button type="button" class="button" data-step="1">Next</button>
+    </form></dialog>
+  </section>
+  <script>
+    const d = document.getElementById('viewer') as HTMLDialogElement;
+    const big = d.querySelector('img')!;
+    const all = [...document.querySelectorAll<HTMLButtonElement>('[data-full]')];
+    let at = 0;
+    const show = (i: number) => {
+      at = (i + all.length) % all.length;
+      big.src = all[at].dataset.full!; big.alt = all[at].querySelector('img')!.alt;
+      big.animate([{ opacity: 0 }, { opacity: 1 }], matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 350);
+    };
+    all.forEach((b, i) => b.addEventListener('click', () => { show(i); d.showModal(); }));
+    d.querySelectorAll<HTMLButtonElement>('[data-step]').forEach((b) => b.addEventListener('click', () => show(at + Number(b.dataset.step))));
+    d.addEventListener('keydown', (e) => { if (e.key === 'ArrowLeft') show(at - 1); if (e.key === 'ArrowRight') show(at + 1); });
+    d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
+  </script>
+</Base>

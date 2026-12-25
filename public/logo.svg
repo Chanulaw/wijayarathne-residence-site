@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <!-- Arched heritage crest (echoes the site's arched photo frames) -->
+  <path d="M8 32C8 17.64 18.75 7 32 7s24 10.64 24 25v21a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4V32Z" fill="#3b1d10" stroke="#f0a421" stroke-width="2.2"/>
+  <!-- Inner hairline arch -->
+  <path d="M12 32.5C12 20.6 20.95 11.5 32 11.5s20 9.1 20 21v19.5a1 1 0 0 1-1 1H13a1 1 0 0 1-1-1V32.5Z" stroke="#e9d3b4" stroke-opacity="0.32" stroke-width="1"/>
+  <!-- Rising sun above the roof ridge -->
+  <circle cx="32" cy="18.5" r="3.6" fill="#f0a421"/>
+  <!-- Sweeping Sri Lankan tiled roof -->
+  <path d="M16 34.5L32 23.5l16 11" stroke="#fbfbf8" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M20.5 34.5h23" stroke="#f0a421" stroke-width="1.6" stroke-linecap="round"/>
+  <!-- Veranda columns (three rooms / arched veranda) -->
+  <path d="M23 35.5v8.5M32 35.5v8.5M41 35.5v8.5" stroke="#fbfbf8" stroke-width="2.2" stroke-linecap="round"/>
+  <!-- Veranda plinth -->
+  <path d="M19 44.5h26" stroke="#e9d3b4" stroke-width="1.8" stroke-linecap="round"/>
+  <!-- Molapuoya river ripples -->
+  <path d="M17.5 49c3.2-1.8 6.4-1.8 9.6 0s6.4 1.8 9.6 0 6.4-1.8 9.8 0" stroke="#f0a421" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M22.5 52.8c3.1-1.4 6.3-1.4 9.5 0s6.4 1.4 9.5 0" stroke="#e9d3b4" stroke-opacity="0.75" stroke-width="1.4" stroke-linecap="round"/>
+</svg>

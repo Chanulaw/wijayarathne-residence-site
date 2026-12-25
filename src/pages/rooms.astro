@@ -1,0 +1,21 @@
+---
+import Base from '../layouts/Base.astro';
+import { getContent } from '../lib/content';
+const { rooms } = await getContent();
+---
+<Base title="Rooms" description="Rooms and bathrooms at Wijayarathne Residence, Thotagamuwa, Hikkaduwa.">
+  <section class="wrap">
+    <h1>Rooms</h1>
+    {rooms.map((r) => (
+      <article class="split room" data-reveal>
+        <div class="frame">{r.image && <img src={r.image} alt={r.alt} loading="lazy" />}</div>
+        <div>
+          <h2>{r.name}</h2>
+          <p>{r.details}</p>
+          <dl><dt>Beds</dt><dd>{r.beds}</dd><dt>AC or fan</dt><dd>{r.cooling}</dd><dt>Bathroom</dt><dd>{r.bathroom}</dd><dt>Price per night</dt><dd>{r.price}</dd></dl>
+          <p><a class="button" href={`/contact?room=${encodeURIComponent(r.name)}`}>Ask about {r.name}</a></p>
+        </div>
+      </article>
+    ))}
+  </section>
+</Base>

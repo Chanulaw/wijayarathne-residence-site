@@ -1,0 +1,65 @@
+---
+import Base from '../layouts/Base.astro';
+import Place from '../components/Place.astro';
+import { getContent } from '../lib/content';
+const { home, rooms, explore, gallery } = await getContent();
+---
+<Base title="A veranda house in Hikkaduwa" description="Three rooms at Wijayarathne Residence, a tiled-roof veranda house in Thotagamuwa, Hikkaduwa, near the river and the beach.">
+  <div class="hero">
+    <div class="slides">
+      <img src={home.heroImage} alt="Wijayarathne Residence: white house with a clay tile roof and column veranda" fetchpriority="high" />
+      {home.heroImage2 && <img src={home.heroImage2} alt="The river under coconut palms" />}
+    </div>
+    <div class="trim" aria-hidden="true"></div>
+    <div class="over">
+      <h1>{home.title}</h1>
+      <p>{home.intro}</p>
+      <p class="actions"><a class="button gold" href="/contact">Ask about your dates</a><a class="button line" href="/rooms">See the rooms</a></p>
+    </div>
+  </div>
+  <section class="wrap">
+    <h2>{rooms.length === 3 ? 'Three rooms' : 'Our rooms'}</h2>
+    <div class="three">
+      {rooms.map((r) => (
+        <a class="card" href="/rooms" data-reveal>
+          <div class="frame">{r.image && <img src={r.image} alt={r.alt} loading="lazy" />}</div>
+          <h3>{r.name}</h3><p>{r.bathroom}. Price: {r.price}</p>
+        </a>
+      ))}
+    </div>
+    <p class="credit">Photos show the house. Room photos are coming.</p>
+  </section>
+  <section class="river">
+    <div class="drift"><img src={home.riverImage} alt="Calm river framed by a leaning coconut palm" loading="lazy" /></div>
+    <div class="wrap split">
+      <div data-reveal>
+        <h2>{home.riverTitle}</h2>
+        <p>{home.riverText}</p>
+      </div>
+      <img src="/img/river-steps-water-s.webp" alt="Old stone steps leading down to the clear water of the Molapuoya river" loading="lazy" data-reveal />
+    </div>
+  </section>
+  <section class="wrap split">
+    <img src={home.doorsImage} alt="Open teak front doors with a dog resting beside a white column" loading="lazy" data-reveal />
+    <div data-reveal>
+      <h2>{home.doorsTitle}</h2>
+      <p>{home.doorsText}</p>
+      <p><a href="/gallery">See more photos</a></p>
+    </div>
+  </section>
+  <section class="strip" aria-label="Photos of the house">
+    <div>
+      {[0, 1].map((copy) => gallery.slice(8, 18).map((g) => <img src={g.image.replace(/^(\/img\/.+)\.webp$/, '$1-s.webp')} alt={copy ? '' : g.alt} />))}
+    </div>
+  </section>
+  <section class="wrap">
+    <h2>Days out from the house</h2>
+    <div class="three">{explore.places.slice(0, 3).map((p) => <Place p={p} />)}</div>
+    <p><a class="button" href="/explore">All nearby places</a></p>
+  </section>
+  <section class="dark"><div class="wrap">
+    <h2>A quiet stay by the river</h2>
+    <p>Three rooms, a shaded veranda, and calm mornings by the Molapuoya—just minutes from Hikkaduwa Beach. Let us know when you’d like to visit.</p>
+    <p class="actions"><a class="button gold" href="/contact">Check availability</a><a class="button line" href="/rooms">See the rooms</a></p>
+  </div></section>
+</Base>

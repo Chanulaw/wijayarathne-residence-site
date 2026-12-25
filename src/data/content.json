@@ -1,0 +1,247 @@
+{
+  "site": {
+    "name": "Wijayarathne Residence",
+    "area": "Thotagamuwa, Hikkaduwa, Sri Lanka",
+    "contactName": "Chanula Wijayarathne",
+    "phone": "076 273 2827",
+    "whatsapp": "94762732827",
+    "email": "",
+    "mapUrl": "https://www.google.com/maps/search/?api=1&query=Thotagamuwa%2C+Hikkaduwa"
+  },
+  "home": {
+    "title": "Slow days between veranda and river",
+    "intro": "A tiled-roof house with three rooms and three bathrooms in Thotagamuwa, by the Molapuoya river and a short ride from the beaches of Hikkaduwa.",
+    "heroImage": "/img/front-hd.webp",
+    "heroImage2": "/img/river-sunny-hd.webp",
+    "riverImage": "/img/river-wide-hd.webp",
+    "riverTitle": "Down the steps to the Molapuoya",
+    "riverText": "Old stone steps lead to the water's edge. Sit under the palms and watch the river go quiet in the evening.",
+    "doorsTitle": "The doors are open",
+    "doorsText": "Carved teak doors, timber shutters and cane-backed chairs line a long, shaded veranda. A dog may well be there to greet you.",
+    "doorsImage": "/img/porch.webp"
+  },
+  "rooms": [
+    {
+      "name": "Room 1",
+      "beds": "Ask us",
+      "cooling": "Ask us",
+      "bathroom": "1 bathroom",
+      "price": "Ask us",
+      "details": "Tell us your dates and how many are coming, and we will confirm what this room offers.",
+      "image": "/img/windows.webp",
+      "alt": "Timber shuttered windows under small tiled awnings"
+    },
+    {
+      "name": "Room 2",
+      "beds": "Ask us",
+      "cooling": "Ask us",
+      "bathroom": "1 bathroom",
+      "price": "Ask us",
+      "details": "Tell us your dates and how many are coming, and we will confirm what this room offers.",
+      "image": "/img/doors.webp",
+      "alt": "Veranda with teak doors, a bench and wooden chairs"
+    },
+    {
+      "name": "Room 3",
+      "beds": "Ask us",
+      "cooling": "Ask us",
+      "bathroom": "1 bathroom",
+      "price": "Ask us",
+      "details": "Tell us your dates and how many are coming, and we will confirm what this room offers.",
+      "image": "/img/veranda.webp",
+      "alt": "Tiled roof and veranda chairs"
+    }
+  ],
+  "explore": {
+    "intro": "November to April is the main season, with calmer seas for swimming, snorkelling and surfing. Check conditions before you go into the water.",
+    "safety": "The river bank has rocks and steps that can be slippery. Please keep children with you, and ask us before swimming. Turtles are wild animals, so watch from a little distance and do not touch or crowd them.",
+    "places": [
+      {
+        "name": "Hikkaduwa Beach",
+        "distance": "About 2 to 4 km",
+        "text": "Long sandy shore for swimming, surfing and watching the sun go down.",
+        "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Hikkaduwa3.JPG?width=1200",
+        "credit": "Astronomyinertia, CC BY-SA 3.0",
+        "link": "https://commons.wikimedia.org/wiki/File:Hikkaduwa3.JPG"
+      },
+      {
+        "name": "Galle Fort",
+        "distance": "About 18 km",
+        "text": "Walk the old ramparts, the lanes and the lighthouse. A good half-day trip.",
+        "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Galle_Fort_Light_House.jpg?width=1200",
+        "credit": "Nipuna Gamage, CC BY-SA 4.0",
+        "link": "https://commons.wikimedia.org/wiki/File:Galle_Fort_Light_House.jpg"
+      },
+      {
+        "name": "Molapuoya river",
+        "distance": "Close to the house",
+        "text": "Where the lagoon water moves towards the sea, under leaning coconut palms.",
+        "image": "/img/river-sunny.webp",
+        "credit": "",
+        "link": ""
+      },
+      {
+        "name": "Lagoon and mangrove boat tours",
+        "distance": "About 1.3 km",
+        "text": "Look for birds, monitor lizards and monkeys among the mangroves.",
+        "image": "/img/mangrove.webp",
+        "credit": "",
+        "link": ""
+      },
+      {
+        "name": "Turtle Beach",
+        "distance": "About 2.3 km",
+        "text": "Sea turtles are often seen close to shore.",
+        "image": "",
+        "credit": "",
+        "link": ""
+      },
+      {
+        "name": "Seenigama temple",
+        "distance": "A few km, ask us",
+        "text": "A small temple on its own island just off the coast road.",
+        "image": "https://commons.wikimedia.org/wiki/Special:FilePath/Seenigama_Muhudu_Viharaya.jpg?width=1200",
+        "credit": "Anastasia Olkhovskaya, CC BY 2.0",
+        "link": "https://commons.wikimedia.org/wiki/File:Seenigama_Muhudu_Viharaya.jpg"
+      },
+      {
+        "name": "Thotagamuwa Rajamaha Vihara",
+        "distance": "Ask us",
+        "text": "Historic temple linked to the poet monk Sri Rahula.",
+        "image": "",
+        "credit": "",
+        "link": ""
+      }
+    ]
+  },
+  "gallery": [
+    {
+      "image": "/img/front.webp",
+      "alt": "The house from the garden"
+    },
+    {
+      "image": "/img/river-sunny.webp",
+      "alt": "Clear Molapuoya river under a leaning coconut palm"
+    },
+    {
+      "image": "/img/river-steps-water.webp",
+      "alt": "Old stone steps leading down into the river"
+    },
+    {
+      "image": "/img/river-bank.webp",
+      "alt": "Lush riverbank and clear shallow water"
+    },
+    {
+      "image": "/img/river-steps.webp",
+      "alt": "Steps down to the river"
+    },
+    {
+      "image": "/img/chairs.webp",
+      "alt": "Chairs along the veranda"
+    },
+    {
+      "image": "/img/mangrove.webp",
+      "alt": "A young mangrove in the shallows"
+    },
+    {
+      "image": "/img/dining.webp",
+      "alt": "Inside the house"
+    },
+    {
+      "image": "/img/staircase.webp",
+      "alt": "Carved wooden staircase and afternoon shadows"
+    },
+    {
+      "image": "/img/river-dip.webp",
+      "alt": "Cooling feet in the clear shallows of the Molapuoya"
+    },
+    {
+      "image": "/img/river-dog.webp",
+      "alt": "By the river bank"
+    },
+    {
+      "image": "/img/painting.webp",
+      "alt": "Framed Buddha painting"
+    },
+    {
+      "image": "/img/clock.webp",
+      "alt": "Old wall clock"
+    },
+    {
+      "image": "/img/river-palm.webp",
+      "alt": "Coconut palm over the water"
+    },
+    {
+      "image": "/img/deer.webp",
+      "alt": "Carved deer heads and lamps"
+    },
+    {
+      "image": "/img/dog.webp",
+      "alt": "Looking out over the river"
+    },
+    {
+      "image": "/img/goblets.webp",
+      "alt": "Stone goblets and a seashell"
+    },
+    {
+      "image": "/img/table-elephants.webp",
+      "alt": "Carved elephant family"
+    },
+    {
+      "image": "/img/steps.webp",
+      "alt": "Old stone steps"
+    },
+    {
+      "image": "/img/doors.webp",
+      "alt": "Teak doors and veranda"
+    },
+    {
+      "image": "/img/herd.webp",
+      "alt": "Carved elephants"
+    },
+    {
+      "image": "/img/lion.webp",
+      "alt": "Lion at the veranda"
+    },
+    {
+      "image": "/img/veranda.webp",
+      "alt": "Tiled roof and planters’ chairs"
+    },
+    {
+      "image": "/img/plate-elephant.webp",
+      "alt": "Painted elephant plate"
+    },
+    {
+      "image": "/img/porch.webp",
+      "alt": "The front entrance"
+    },
+    {
+      "image": "/img/windows.webp",
+      "alt": "Shuttered windows"
+    },
+    {
+      "image": "/img/carving.webp",
+      "alt": "Carved elephant"
+    },
+    {
+      "image": "/img/car.webp",
+      "alt": "A classic car in the garden"
+    },
+    {
+      "image": "/img/elephants.webp",
+      "alt": "Elephants on a carved table"
+    },
+    {
+      "image": "/img/plate-lotus.webp",
+      "alt": "Painted lotus plate"
+    },
+    {
+      "image": "/img/trim.webp",
+      "alt": "Roof fretwork"
+    },
+    {
+      "image": "/img/side.webp",
+      "alt": "The side of the house"
+    }
+  ]
+}

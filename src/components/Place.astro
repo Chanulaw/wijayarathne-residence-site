@@ -1,0 +1,12 @@
+---
+const { p } = Astro.props;
+---
+<article class="place" data-reveal>
+  <div class="frame">
+    {p.image ? <img src={p.image} alt={p.name} loading="lazy" referrerpolicy="no-referrer" /> : <span class="nophoto">Photo coming soon</span>}
+  </div>
+  <h3>{p.name}</h3>
+  <p class="far">{p.distance}</p>
+  <p>{p.text}</p>
+  {p.credit && <p class="credit">Photo: {p.link ? <a href={p.link}>{p.credit}</a> : p.credit}</p>}
+</article>

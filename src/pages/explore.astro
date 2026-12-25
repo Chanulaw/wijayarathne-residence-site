@@ -1,0 +1,16 @@
+---
+import Base from '../layouts/Base.astro';
+import Place from '../components/Place.astro';
+import { getContent } from '../lib/content';
+const { explore } = await getContent();
+---
+<Base title="Nearby places" description="Hikkaduwa Beach, Galle Fort, the Molapuoya river and more places near Thotagamuwa.">
+  <section class="wrap">
+    <h1>Around Thotagamuwa</h1>
+    <p>{explore.intro}</p>
+    <div class="three places">{explore.places.map((p) => <Place p={p} />)}</div>
+    <p>Distances are estimates from central Thotagamuwa, and road trips can be longer.</p>
+    <p class="todo">{explore.safety}</p>
+    <p><a class="button" href="/contact">Ask about tours</a></p>
+  </section>
+</Base>

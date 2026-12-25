@@ -1,0 +1,10 @@
+{
+  "name": "wijayarathne-residence",
+  "main": "@astrojs/cloudflare/entrypoints/server",
+  "compatibility_date": "2026-07-01",
+  "compatibility_flags": ["nodejs_compat"],
+  "kv_namespaces": [
+    // Create with: npx wrangler kv namespace create CONTENT  (then paste the id here)
+    { "binding": "CONTENT", "id": "REPLACE_WITH_YOUR_KV_ID" }
+  ]
+}

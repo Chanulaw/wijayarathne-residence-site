@@ -1,0 +1,51 @@
+---
+import '@fontsource/young-serif/latin-400.css';
+import '@fontsource/figtree/latin-400.css';
+import '@fontsource/figtree/latin-600.css';
+import '../../styles/site.css';
+import '../../styles/admin.css';
+import { isAdmin, logIn, logOut } from '../../lib/auth';
+import { getContent } from '../../lib/content';
+
+let error = '';
+if (Astro.request.method === 'POST') {
+  const form = await Astro.request.formData();
+  if (form.has('logout')) { logOut(Astro.cookies); return Astro.redirect('/admin'); }
+  const ip = Astro.request.headers.get('cf-connecting-ip') ?? 'local';
+  error = (await logIn(String(form.get('password') ?? ''), ip, Astro.cookies, Astro.url.protocol === 'https:')) ?? '';
+  if (!error) return Astro.redirect('/admin');
+}
+const authed = await isAdmin(Astro.cookies);
+const content = authed ? await getContent() : null;
+Astro.response.headers.set('Cache-Control', 'no-store');
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="robots" content="noindex" /><title>Manage the website</title>
+</head>
+<body class="admin">
+  {!authed ? (
+    <form method="post" class="login">
+      <h1>Manage the website</h1>
+      <label>Password<input type="password" name="password" autocomplete="current-password" required autofocus /></label>
+      {error && <p class="todo" role="alert">{error}</p>}
+      <button class="button">Log in</button>
+    </form>
+  ) : (
+    <>
+      <header class="bar">
+        <h1>Manage the website</h1>
+        <a href="/" target="_blank">View site</a>
+        <form method="post"><button name="logout" class="plain">Log out</button></form>
+      </header>
+      <nav class="tabs" aria-label="Sections"></nav>
+      <div id="editor"></div>
+      <div class="save"><p id="msg" role="status">No changes yet.</p><button class="button" id="save" type="button">Save changes</button></div>
+      <script type="application/json" id="data" is:inline set:html={JSON.stringify(content).replace(/</g, '\\u003c')} />
+      <script src="../../scripts/admin.ts"></script>
+    </>
+  )}
+</body>
+</html>
