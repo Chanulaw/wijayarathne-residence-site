@@ -2,8 +2,12 @@
 import Base from '../layouts/Base.astro';
 import Place from '../components/Place.astro';
 import { getContent } from '../lib/content';
-const { site, home, rooms, explore, gallery, reviews } = await getContent();
-const visibleReviews = (reviews ?? []).filter((r) => r.quote.trim() && r.author.trim());
+import { getGuestReviews } from '../lib/reviews';
+const [{ site, home, rooms, explore, gallery, reviews }, guestReviews] = await Promise.all([getContent(), getGuestReviews()]);
+const visibleReviews = [
+  ...guestReviews.map((r) => ({ author: r.author, country: r.country, rating: String(r.rating), date: r.date, quote: r.quote })),
+  ...(reviews ?? []).filter((r) => r.quote.trim() && r.author.trim()),
+];
 const stars = (n: string) => {
   const count = Math.max(1, Math.min(5, Math.round(Number(n) || 5)));
   return '★'.repeat(count) + '☆'.repeat(5 - count);
@@ -62,31 +66,145 @@ const stars = (n: string) => {
     <div class="three">{explore.places.slice(0, 3).map((p) => <Place p={p} />)}</div>
     <p><a class="button" href="/explore">All nearby places</a></p>
   </section>
-  {(visibleReviews.length > 0 || site.reviewsUrl) && (
-    <section class="reviews-band"><div class="wrap">
+  <section class="reviews-band" id="reviews"><div class="wrap">
+    <div class="reviews-head">
       <h2>What guests say</h2>
-      {visibleReviews.length > 0 && (
-        <div class="three reviews">
-          {visibleReviews.map((r) => (
-            <blockquote class="review" data-reveal>
-              <p class="stars" aria-label={`${Math.max(1, Math.min(5, Math.round(Number(r.rating) || 5)))} out of 5 stars`}>{stars(r.rating)}</p>
-              <p class="quote">“{r.quote}”</p>
-              <footer>
-                <strong>{r.author}</strong>
-                {(r.country || r.date) && <span>{[r.country, r.date].filter(Boolean).join(' · ')}</span>}
-              </footer>
-            </blockquote>
+      <div class="actions">
+        <button type="button" class="button" id="toggle-review-form" aria-expanded="false">Write a review</button>
+        {site.reviewsUrl && (
+          <a class="button" href={site.reviewsUrl} target="_blank" rel="noopener">Read more reviews</a>
+        )}
+      </div>
+    </div>
+
+    <form class="review-form" id="review-form" hidden>
+      <div class="date-row">
+        <label>Your name<input name="author" autocomplete="name" required maxlength="80" /></label>
+        <label>Country or city (optional)<input name="country" placeholder="e.g. United Kingdom" maxlength="80" /></label>
+      </div>
+      <div class="rating-row">
+        <span>Your rating</span>
+        <div class="star-picker" id="star-picker" role="radiogroup" aria-label="Star rating">
+          {[1, 2, 3, 4, 5].map((n) => (
+            <button type="button" class="star-btn active" data-star={n} aria-label={`${n} ${n === 1 ? 'star' : 'stars'}`} aria-checked={n === 5 ? 'true' : 'false'}>★</button>
           ))}
         </div>
-      )}
-      {site.reviewsUrl && (
-        <p><a class="button" href={site.reviewsUrl} target="_blank" rel="noopener">Read more reviews</a></p>
-      )}
-    </div></section>
-  )}
+        <input type="hidden" name="rating" value="5" />
+      </div>
+      <label>Your review<textarea name="quote" rows="3" required maxlength="800" placeholder="Share what you enjoyed about your stay…"></textarea></label>
+      <div class="actions">
+        <button type="submit" class="button gold" id="post-review-btn">Post review</button>
+        <button type="button" class="plain" id="cancel-review-btn">Cancel</button>
+      </div>
+      <p id="review-status" role="status"></p>
+    </form>
+
+    <div class="three reviews" id="reviews-list">
+      {visibleReviews.map((r) => (
+        <blockquote class="review" data-reveal>
+          <p class="stars" aria-label={`${Math.max(1, Math.min(5, Math.round(Number(r.rating) || 5)))} out of 5 stars`}>{stars(r.rating)}</p>
+          <p class="quote">“{r.quote}”</p>
+          <footer>
+            <strong>{r.author}</strong>
+            {(r.country || r.date) && <span>{[r.country, r.date].filter(Boolean).join(' · ')}</span>}
+          </footer>
+        </blockquote>
+      ))}
+    </div>
+    <p id="reviews-empty" class="reviews-empty" hidden={visibleReviews.length > 0}>Stayed with us recently? Be the first to share a review.</p>
+  </div></section>
   <section class="dark"><div class="wrap">
     <h2>A quiet stay by the river</h2>
     <p>Three rooms, a shaded veranda, and calm mornings by the Molapuoya—just minutes from Hikkaduwa Beach. Let us know when you’d like to visit.</p>
     <p class="actions"><a class="button gold" href="/contact">Check availability</a><a class="button line" href="/rooms">See the rooms</a></p>
   </div></section>
+  <script>
+    const toggleBtn = document.getElementById('toggle-review-form') as HTMLButtonElement;
+    const cancelBtn = document.getElementById('cancel-review-btn') as HTMLButtonElement;
+    const form = document.getElementById('review-form') as HTMLFormElement;
+    const postBtn = document.getElementById('post-review-btn') as HTMLButtonElement;
+    const statusEl = document.getElementById('review-status')!;
+    const listEl = document.getElementById('reviews-list')!;
+    const emptyEl = document.getElementById('reviews-empty')!;
+    const ratingInput = form.elements.namedItem('rating') as HTMLInputElement;
+    const starBtns = [...document.querySelectorAll<HTMLButtonElement>('#star-picker .star-btn')];
+
+    const setStars = (val: number) => {
+      ratingInput.value = String(val);
+      starBtns.forEach((b) => {
+        const n = Number(b.dataset.star);
+        b.classList.toggle('active', n <= val);
+        b.setAttribute('aria-checked', String(n === val));
+      });
+    };
+    starBtns.forEach((b) => b.addEventListener('click', () => setStars(Number(b.dataset.star))));
+
+    toggleBtn.addEventListener('click', () => {
+      const opening = form.hidden;
+      form.hidden = !opening;
+      toggleBtn.setAttribute('aria-expanded', String(opening));
+      if (opening) (form.elements.namedItem('author') as HTMLInputElement).focus();
+    });
+    cancelBtn.addEventListener('click', () => {
+      form.hidden = true;
+      toggleBtn.setAttribute('aria-expanded', 'false');
+    });
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const v = Object.fromEntries(new FormData(form)) as Record<string, string>;
+      postBtn.disabled = true;
+      statusEl.textContent = 'Posting your review…';
+      try {
+        const res = await fetch('/api/reviews', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            author: v.author,
+            country: v.country ?? '',
+            rating: Number(v.rating) || 5,
+            quote: v.quote,
+          }),
+        });
+        if (!res.ok) throw new Error(await res.text());
+        const { review } = await res.json();
+
+        const card = document.createElement('blockquote');
+        card.className = 'review';
+        const s = document.createElement('p');
+        s.className = 'stars';
+        const r = Math.max(1, Math.min(5, Number(review.rating) || 5));
+        s.textContent = '★'.repeat(r) + '☆'.repeat(5 - r);
+        const q = document.createElement('p');
+        q.className = 'quote';
+        q.textContent = `“${review.quote}”`;
+        const ft = document.createElement('footer');
+        const strong = document.createElement('strong');
+        strong.textContent = review.author;
+        ft.append(strong);
+        const sub = [review.country, review.date].filter(Boolean).join(' · ');
+        if (sub) {
+          const sp = document.createElement('span');
+          sp.textContent = sub;
+          ft.append(sp);
+        }
+        card.append(s, q, ft);
+        listEl.prepend(card);
+        emptyEl.hidden = true;
+
+        form.reset();
+        setStars(5);
+        statusEl.textContent = 'Thank you! Your review is now live.';
+        setTimeout(() => {
+          form.hidden = true;
+          toggleBtn.setAttribute('aria-expanded', 'false');
+          statusEl.textContent = '';
+        }, 1600);
+      } catch (err) {
+        statusEl.textContent = (err as Error).message || 'Could not post review. Please try again.';
+      } finally {
+        postBtn.disabled = false;
+      }
+    });
+  </script>
 </Base>

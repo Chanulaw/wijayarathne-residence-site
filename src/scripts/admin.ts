@@ -15,9 +15,20 @@ type Inquiry = {
   status: InquiryStatus;
 };
 
+type GuestReview = {
+  id: string;
+  createdAt: string;
+  author: string;
+  country: string;
+  rating: number;
+  date: string;
+  quote: string;
+};
+
 const data: Obj = JSON.parse(document.getElementById('data')!.textContent!);
 let availability: Record<string, string[]> = JSON.parse(document.getElementById('availability-data')!.textContent! || '{}');
 let inquiries: Inquiry[] = JSON.parse(document.getElementById('inquiries-data')!.textContent! || '[]');
+let guestReviews: GuestReview[] = JSON.parse(document.getElementById('reviews-data')?.textContent || '[]');
 const adminMeta: { emailReady?: boolean } = JSON.parse(document.getElementById('admin-meta')?.textContent || '{}');
 
 const editor = document.getElementById('editor')!;
@@ -55,7 +66,7 @@ const tabs: Record<string, () => Node[]> = {
   'Booking details': () => [...fields(data.site), ...list(data.gettingHere ?? (data.gettingHere = []), 'route')],
   'Home page': () => fields(data.home),
   'Rooms': () => list(data.rooms, 'room'),
-  'Reviews': () => list(data.reviews ?? (data.reviews = []), 'review'),
+  'Reviews': () => renderReviewsModeration(),
   'Nearby places': () => [...fields({ ...data.explore, places: undefined }, data.explore), ...list(data.explore.places, 'place')],
   'Gallery': () => list(data.gallery, 'photo'),
 };
@@ -119,6 +130,54 @@ async function updateInquiry(payload: Obj, doneMsg: string) {
   } catch (e) {
     msg.textContent = `Update failed. ${(e as Error).message}`;
   }
+}
+
+async function deleteReview(id: string) {
+  msg.textContent = 'Removing review…';
+  try {
+    const res = await fetch('/admin/reviews', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'delete', id }),
+    });
+    if (!res.ok) throw new Error(await res.text());
+    const out = await res.json();
+    guestReviews = out.reviews ?? guestReviews;
+    msg.textContent = 'Review removed.';
+    render();
+  } catch (e) {
+    msg.textContent = `Could not remove review. ${(e as Error).message}`;
+  }
+}
+
+function renderReviewsModeration(): Node[] {
+  const intro = el('p', {
+    className: 'inbox-meta',
+    textContent: 'Guests can write reviews directly on the home page. Use this tab to remove any unwanted or spam reviews.',
+  });
+  if (!guestReviews.length) {
+    return [intro, el('fieldset', {}, el('p', { textContent: 'No guest reviews submitted yet.' }))];
+  }
+  const cards = guestReviews.map((r) => {
+    const stars = '★'.repeat(Math.max(1, Math.min(5, r.rating || 5))) + '☆'.repeat(5 - Math.max(1, Math.min(5, r.rating || 5)));
+    return el('fieldset', { className: 'inbox-card' },
+      el('div', { className: 'inbox-head' },
+        el('strong', { textContent: r.author }),
+        el('span', { style: 'color:var(--turmeric)', textContent: stars }),
+        el('span', { className: 'muted', textContent: [r.country, r.date].filter(Boolean).join(' · ') }),
+      ),
+      el('p', { className: 'inbox-note', textContent: r.quote }),
+      el('div', { className: 'row inbox-actions' },
+        el('button', {
+          type: 'button',
+          className: 'plain danger',
+          textContent: 'Remove review',
+          onclick: () => { if (confirm(`Remove review by ${r.author}?`)) deleteReview(r.id); },
+        }),
+      ),
+    );
+  });
+  return [intro, ...cards];
 }
 
 function renderBookings(): Node[] {
@@ -418,7 +477,7 @@ function render() {
     return b;
   }));
   editor.replaceChildren(...tabs[tab]());
-  const isContentTab = tab !== 'Bookings' && tab !== 'Availability';
+  const isContentTab = tab !== 'Bookings' && tab !== 'Availability' && tab !== 'Reviews';
   const saveBtn = document.getElementById('save') as HTMLButtonElement;
   saveBtn.hidden = !isContentTab && !dirty;
   saveBar.dataset.mode = isContentTab ? 'content' : 'live';

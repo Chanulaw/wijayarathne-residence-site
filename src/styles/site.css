@@ -137,6 +137,15 @@ dialog form{display:flex;justify-content:center;gap:.6rem}
 
 /* homepage guest reviews */
 .reviews-band{background:#f7f2e7}
+.reviews-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:1rem;margin-bottom:1.5rem}
+.reviews-head h2{margin:0}
+.review-form{background:#fff;border:1px solid var(--sand);border-radius:6px;padding:1.25rem;margin-bottom:1.75rem;display:grid;gap:1rem;max-width:42rem}
+.review-form .plain{font:600 .95rem Figtree,sans-serif;background:none;border:0;padding:.6rem .4rem;color:var(--lacquer);text-decoration:underline;cursor:pointer}
+.rating-row{display:flex;flex-wrap:wrap;align-items:center;gap:.8rem;font-weight:600}
+.star-picker{display:inline-flex;gap:.2rem}
+.star-btn{background:none;border:0;padding:.1rem .2rem;font-size:1.6rem;line-height:1;color:#d6c8b0;cursor:pointer}
+.star-btn.active{color:var(--turmeric)}
+.reviews-empty{margin:0;opacity:.75}
 .reviews{align-items:stretch}
 .review{margin:0;background:#fff;border:1px solid var(--sand);border-radius:6px;padding:1.4rem;display:flex;flex-direction:column;gap:.75rem}
 .review .stars{margin:0;color:var(--turmeric);font-size:1.15rem;letter-spacing:.08em}
