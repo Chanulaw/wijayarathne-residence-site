@@ -2,6 +2,8 @@ import type { APIRoute } from 'astro';
 import { env } from 'cloudflare:workers';
 import { sameSite } from '../../lib/auth';
 import { addInquiry, expandNights, isIsoDate } from '../../lib/bookings';
+import { getContent } from '../../lib/content';
+import { sendBookingAlert } from '../../lib/email';
 
 export const POST: APIRoute = async ({ request }) => {
   if (!sameSite(request)) return new Response('Not allowed.', { status: 403 });
@@ -37,7 +39,10 @@ export const POST: APIRoute = async ({ request }) => {
   const entry = await addInquiry({ name, contact, checkIn, checkOut, nights, guests, room, estimate, note });
   await env.CONTENT.put(rateKey, String(count + 1), { expirationTtl: 3600 });
 
-  return new Response(JSON.stringify({ ok: true, id: entry.id }), {
+  const { site } = await getContent();
+  const emailed = await sendBookingAlert(entry, site.name, site.email, new URL(request.url).origin);
+
+  return new Response(JSON.stringify({ ok: true, id: entry.id, emailed }), {
     headers: { 'Content-Type': 'application/json' },
   });
 };

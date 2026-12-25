@@ -18,6 +18,7 @@ type Inquiry = {
 const data: Obj = JSON.parse(document.getElementById('data')!.textContent!);
 let availability: Record<string, string[]> = JSON.parse(document.getElementById('availability-data')!.textContent! || '{}');
 let inquiries: Inquiry[] = JSON.parse(document.getElementById('inquiries-data')!.textContent! || '[]');
+const adminMeta: { emailReady?: boolean } = JSON.parse(document.getElementById('admin-meta')?.textContent || '{}');
 
 const editor = document.getElementById('editor')!;
 const msg = document.getElementById('msg')!;
@@ -33,23 +34,28 @@ let activeRoom = data.rooms?.[0]?.name || 'Room 1';
 
 const LABELS: Record<string, string> = {
   name: 'Name', area: 'Address line', contactName: 'Booking contact', phone: 'Phone number',
-  whatsapp: 'WhatsApp number (with 94, no spaces)', email: 'Email', mapUrl: 'Google Maps link',
+  whatsapp: 'WhatsApp number (with 94, no spaces)', email: 'Email (also receives booking alerts)',
+  mapUrl: 'Google Maps link', mapEmbedUrl: 'Google Maps embed URL (for map on Contact page)',
+  reviewsUrl: 'External reviews link (Google Maps, Airbnb, Booking.com)',
   title: 'Main heading', intro: 'Introduction', heroImage: 'First top photo', heroImage2: 'Second top photo',
   riverImage: 'River photo', riverTitle: 'River heading', riverText: 'River text',
   doorsImage: 'Veranda photo', doorsTitle: 'Veranda heading', doorsText: 'Veranda text',
   beds: 'Beds', cooling: 'AC or fan', bathroom: 'Bathroom', price: 'Price per night', details: 'Description',
   image: 'Photo', alt: 'What the photo shows', safety: 'Safety note', distance: 'Distance', text: 'Description',
   credit: 'Photo credit (needed for photos that are not yours)', link: 'Photo source link',
+  author: 'Guest name', country: 'Country or city (optional)', rating: 'Rating (1 to 5)', date: 'Month & year (e.g. Jan 2026)', quote: 'Review text',
+  from: 'Starting point (e.g. Colombo Airport)', time: 'Travel time (e.g. About 2 hours)',
 };
-const LONG = /intro|Text|details|safety|^text$/;
+const LONG = /intro|Text|details|safety|^text$|^quote$/;
 const IMAGE = /^(image|heroImage2?|riverImage|doorsImage)$/;
 
 const tabs: Record<string, () => Node[]> = {
   'Bookings': () => renderBookings(),
   'Availability': () => renderAvailability(),
-  'Booking details': () => fields(data.site),
+  'Booking details': () => [...fields(data.site), ...list(data.gettingHere ?? (data.gettingHere = []), 'route')],
   'Home page': () => fields(data.home),
   'Rooms': () => list(data.rooms, 'room'),
+  'Reviews': () => list(data.reviews ?? (data.reviews = []), 'review'),
   'Nearby places': () => [...fields({ ...data.explore, places: undefined }, data.explore), ...list(data.explore.places, 'place')],
   'Gallery': () => list(data.gallery, 'photo'),
 };
@@ -138,9 +144,17 @@ function renderBookings(): Node[] {
     b.setAttribute('aria-pressed', String(inboxFilter === key));
   });
 
+  const emailNote = el('p', {
+    className: adminMeta.emailReady ? 'inbox-meta' : 'todo',
+    textContent: adminMeta.emailReady
+      ? 'Email alerts are active for new booking enquiries.'
+      : 'Email alerts are off. Add RESEND_API_KEY in Cloudflare secrets (or .dev.vars) and set your Email in Booking details (or NOTIFY_EMAIL) to receive instant email alerts.',
+  });
+
   const shown = inboxFilter === 'all' ? inquiries : inquiries.filter((i) => i.status === inboxFilter);
   if (!shown.length) {
     return [
+      emailNote,
       filterBar,
       el('fieldset', {}, el('p', { textContent: inboxFilter === 'all' ? 'No booking inquiries yet. When guests submit the Contact form, they will appear here.' : `No ${inboxFilter} inquiries.` })),
     ];
@@ -222,7 +236,7 @@ function renderBookings(): Node[] {
     return el('fieldset', { className: 'inbox-card' }, head, meta, ...extras, actions);
   });
 
-  return [filterBar, ...cards];
+  return [emailNote, filterBar, ...cards];
 }
 
 function renderAvailability(): Node[] {
@@ -375,11 +389,14 @@ async function shrink(file: File): Promise<Blob> {
 
 function list(items: Obj[], noun: string): Node[] {
   const keys = noun === 'room' ? ['name', 'beds', 'cooling', 'bathroom', 'price', 'details', 'image', 'alt']
-    : noun === 'place' ? ['name', 'distance', 'text', 'image', 'credit', 'link'] : ['image', 'alt'];
+    : noun === 'place' ? ['name', 'distance', 'text', 'image', 'credit', 'link']
+    : noun === 'review' ? ['author', 'country', 'rating', 'date', 'quote']
+    : noun === 'route' ? ['from', 'time', 'details']
+    : ['image', 'alt'];
   const move = (i: number, by: number) => { const [x] = items.splice(i, 1); items.splice(i + by, 0, x); changed(); render(); };
   const button = (text: string, run: () => void, disabled = false) => el('button', { type: 'button', className: 'plain', textContent: text, onclick: run, disabled });
   const cards = items.map((item, i) => el('fieldset', {},
-    el('legend', {}, item.name || item.alt || `New ${noun}`),
+    el('legend', {}, item.name || item.author || item.from || item.alt || `New ${noun}`),
     ...fields(item),
     el('div', { className: 'row' },
       button('Move up', () => move(i, -1), i === 0),

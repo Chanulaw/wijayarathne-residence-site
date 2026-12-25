@@ -134,3 +134,21 @@ dialog form{display:flex;justify-content:center;gap:.6rem}
 .cal-hint{font-size:.86rem;opacity:.75;margin:.75rem 0 0}
 @media(max-width:860px){.contact-grid{grid-template-columns:1fr}}
 @media(max-width:480px){.date-row{grid-template-columns:1fr}}
+
+/* homepage guest reviews */
+.reviews-band{background:#f7f2e7}
+.reviews{align-items:stretch}
+.review{margin:0;background:#fff;border:1px solid var(--sand);border-radius:6px;padding:1.4rem;display:flex;flex-direction:column;gap:.75rem}
+.review .stars{margin:0;color:var(--turmeric);font-size:1.15rem;letter-spacing:.08em}
+.review .quote{margin:0;flex:1}
+.review footer{background:none;color:var(--teak);padding:0;display:flex;flex-direction:column;gap:.1rem;font-size:.9rem}
+.review footer span{opacity:.7}
+
+/* contact page: getting here & embedded map */
+.getting-here{background:#f7f2e7}
+.routes{list-style:none;padding:0;margin:1.25rem 0 1.5rem;display:grid;gap:1rem}
+.routes li{border-left:3px solid var(--turmeric);padding-left:.9rem}
+.routes li p{margin:.2rem 0 0;font-size:.95rem;opacity:.85}
+.route-time{color:var(--tile);font-weight:600}
+.map-frame{border:1px solid var(--sand);border-radius:6px;overflow:hidden;background:#fff;min-height:22rem;height:100%}
+.map-frame iframe{width:100%;height:100%;min-height:22rem;border:0;display:block}

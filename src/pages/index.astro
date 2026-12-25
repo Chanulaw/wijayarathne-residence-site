@@ -2,7 +2,12 @@
 import Base from '../layouts/Base.astro';
 import Place from '../components/Place.astro';
 import { getContent } from '../lib/content';
-const { home, rooms, explore, gallery } = await getContent();
+const { site, home, rooms, explore, gallery, reviews } = await getContent();
+const visibleReviews = (reviews ?? []).filter((r) => r.quote.trim() && r.author.trim());
+const stars = (n: string) => {
+  const count = Math.max(1, Math.min(5, Math.round(Number(n) || 5)));
+  return '★'.repeat(count) + '☆'.repeat(5 - count);
+};
 ---
 <Base title="A veranda house in Hikkaduwa" description="Three rooms at Wijayarathne Residence, a tiled-roof veranda house in Thotagamuwa, Hikkaduwa, near the river and the beach.">
   <div class="hero">
@@ -57,6 +62,28 @@ const { home, rooms, explore, gallery } = await getContent();
     <div class="three">{explore.places.slice(0, 3).map((p) => <Place p={p} />)}</div>
     <p><a class="button" href="/explore">All nearby places</a></p>
   </section>
+  {(visibleReviews.length > 0 || site.reviewsUrl) && (
+    <section class="reviews-band"><div class="wrap">
+      <h2>What guests say</h2>
+      {visibleReviews.length > 0 && (
+        <div class="three reviews">
+          {visibleReviews.map((r) => (
+            <blockquote class="review" data-reveal>
+              <p class="stars" aria-label={`${Math.max(1, Math.min(5, Math.round(Number(r.rating) || 5)))} out of 5 stars`}>{stars(r.rating)}</p>
+              <p class="quote">“{r.quote}”</p>
+              <footer>
+                <strong>{r.author}</strong>
+                {(r.country || r.date) && <span>{[r.country, r.date].filter(Boolean).join(' · ')}</span>}
+              </footer>
+            </blockquote>
+          ))}
+        </div>
+      )}
+      {site.reviewsUrl && (
+        <p><a class="button" href={site.reviewsUrl} target="_blank" rel="noopener">Read more reviews</a></p>
+      )}
+    </div></section>
+  )}
   <section class="dark"><div class="wrap">
     <h2>A quiet stay by the river</h2>
     <p>Three rooms, a shaded veranda, and calm mornings by the Molapuoya—just minutes from Hikkaduwa Beach. Let us know when you’d like to visit.</p>

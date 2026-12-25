@@ -9,7 +9,7 @@ export async function getContent(): Promise<Content> {
   return saved ? clean(defaults, saved) : defaults;
 }
 
-const URL_KEYS = /^(image|heroImage2?|riverImage|doorsImage|link|mapUrl)$/;
+const URL_KEYS = /^(image|heroImage2?|riverImage|doorsImage|link|mapUrl|mapEmbedUrl|reviewsUrl)$/;
 
 /**
  * Copy `input` into the shape of `shape`: unknown keys are dropped, wrong types

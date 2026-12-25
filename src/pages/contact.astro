@@ -3,7 +3,9 @@ import Base from '../layouts/Base.astro';
 import { getContent } from '../lib/content';
 import { getAvailability } from '../lib/bookings';
 
-const [{ site, rooms }, availability] = await Promise.all([getContent(), getAvailability()]);
+const [{ site, rooms, gettingHere }, availability] = await Promise.all([getContent(), getAvailability()]);
+const routes = (gettingHere ?? []).filter((g) => g.from.trim() || g.details.trim());
+const mapEmbed = site.mapEmbedUrl || 'https://www.google.com/maps?q=Thotagamuwa,+Hikkaduwa,+Sri+Lanka&output=embed';
 const bookingData = {
   rooms: rooms.map((r) => ({ name: r.name, price: r.price })),
   availability,
@@ -57,6 +59,35 @@ const bookingData = {
       <p class="cal-hint">Tip: click a start date and an end date on the calendar to fill in your stay.</p>
     </aside>
   </section>
+
+  <section class="getting-here"><div class="wrap split">
+    <div>
+      <h2>Getting here</h2>
+      <p><strong>{site.name}</strong> — {site.area}</p>
+      {routes.length > 0 && (
+        <ul class="routes">
+          {routes.map((g) => (
+            <li>
+              <strong>{g.from}</strong>{g.time && <span class="route-time"> · {g.time}</span>}
+              {g.details && <p>{g.details}</p>}
+            </li>
+          ))}
+        </ul>
+      )}
+      {site.mapUrl && (
+        <p><a class="button" href={site.mapUrl} target="_blank" rel="noopener">Open in Google Maps</a></p>
+      )}
+    </div>
+    <div class="map-frame">
+      <iframe
+        src={mapEmbed}
+        title={`Map of ${site.area}`}
+        loading="lazy"
+        referrerpolicy="no-referrer-when-downgrade"
+        allowfullscreen
+      ></iframe>
+    </div>
+  </div></section>
 
   <script type="application/json" id="booking-data" is:inline set:html={JSON.stringify(bookingData).replace(/</g, '\\u003c')} />
   <script>

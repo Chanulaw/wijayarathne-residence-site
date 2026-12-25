@@ -6,7 +6,9 @@
     "phone": "076 273 2827",
     "whatsapp": "94762732827",
     "email": "",
-    "mapUrl": "https://www.google.com/maps/search/?api=1&query=Thotagamuwa%2C+Hikkaduwa"
+    "mapUrl": "https://www.google.com/maps/search/?api=1&query=Thotagamuwa%2C+Hikkaduwa",
+    "mapEmbedUrl": "https://www.google.com/maps?q=Thotagamuwa,+Hikkaduwa,+Sri+Lanka&output=embed",
+    "reviewsUrl": ""
   },
   "home": {
     "title": "Slow days between veranda and river",
@@ -242,6 +244,32 @@
     {
       "image": "/img/side.webp",
       "alt": "The side of the house"
+    }
+  ],
+  "reviews": [
+    {
+      "author": "",
+      "country": "",
+      "rating": "5",
+      "date": "",
+      "quote": ""
+    }
+  ],
+  "gettingHere": [
+    {
+      "from": "Colombo Airport (CMB)",
+      "time": "About 2 to 2.5 hours",
+      "details": "Take the Southern Expressway (E01) to the Seenigama / Hikkaduwa exit, then a short drive to Thotagamuwa. Ask us if you would like an airport pickup arranged."
+    },
+    {
+      "from": "Hikkaduwa Beach & Railway Station",
+      "time": "About 10 minutes",
+      "details": "Roughly 2 to 4 km by tuk-tuk along the Galle Road, with easy access to beaches, cafes, and coastal trains."
+    },
+    {
+      "from": "Galle Fort",
+      "time": "About 30 minutes",
+      "details": "Around 18 km south along the coast road—an easy half-day trip by tuk-tuk, car, or local bus."
     }
   ]
 }
