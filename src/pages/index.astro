@@ -3,7 +3,9 @@ import Base from '../layouts/Base.astro';
 import Place from '../components/Place.astro';
 import { getContent } from '../lib/content';
 import { getGuestReviews } from '../lib/reviews';
+import { getLang, t } from '../lib/i18n';
 const [{ site, home, rooms, explore, gallery, reviews }, guestReviews] = await Promise.all([getContent(), getGuestReviews()]);
+const tr = t(getLang(Astro.cookies, Astro.url)).home;
 const visibleReviews = [
   ...guestReviews.map((r) => ({ author: r.author, country: r.country, rating: String(r.rating), date: r.date, quote: r.quote })),
   ...(reviews ?? []).filter((r) => r.quote.trim() && r.author.trim()),
@@ -23,20 +25,20 @@ const stars = (n: string) => {
     <div class="over">
       <h1>{home.title}</h1>
       <p>{home.intro}</p>
-      <p class="actions"><a class="button gold" href="/contact">Ask about your dates</a><a class="button line" href="/rooms">See the rooms</a></p>
+      <p class="actions"><a class="button gold" href="/contact">{tr.askDates}</a><a class="button line" href="/rooms">{tr.seeRooms}</a></p>
     </div>
   </div>
   <section class="wrap">
-    <h2>{rooms.length === 3 ? 'Three rooms' : 'Our rooms'}</h2>
+    <h2>{rooms.length === 3 ? tr.threeRooms : tr.ourRooms}</h2>
     <div class="three">
       {rooms.map((r) => (
         <a class="card" href="/rooms" data-reveal>
           <div class="frame">{r.image && <img src={r.image} alt={r.alt} loading="lazy" />}</div>
-          <h3>{r.name}</h3><p>{r.bathroom}. Price: {r.price}</p>
+          <h3>{r.name}</h3><p>{r.bathroom}. {tr.price}: {r.price}</p>
         </a>
       ))}
     </div>
-    <p class="credit">Photos show the house. Room photos are coming.</p>
+    <p class="credit">{tr.roomPhotosNote}</p>
   </section>
   <section class="river">
     <div class="drift"><img src={home.riverImage} alt="Calm river framed by a leaning coconut palm" loading="lazy" /></div>
@@ -53,7 +55,7 @@ const stars = (n: string) => {
     <div data-reveal>
       <h2>{home.doorsTitle}</h2>
       <p>{home.doorsText}</p>
-      <p><a href="/gallery">See more photos</a></p>
+      <p><a href="/gallery">{tr.morePhotos}</a></p>
     </div>
   </section>
   <section class="strip" aria-label="Photos of the house">
@@ -62,39 +64,39 @@ const stars = (n: string) => {
     </div>
   </section>
   <section class="wrap">
-    <h2>Days out from the house</h2>
+    <h2>{tr.daysOut}</h2>
     <div class="three">{explore.places.slice(0, 3).map((p) => <Place p={p} />)}</div>
-    <p><a class="button" href="/explore">All nearby places</a></p>
+    <p><a class="button" href="/explore">{tr.allPlaces}</a></p>
   </section>
   <section class="reviews-band" id="reviews"><div class="wrap">
     <div class="reviews-head">
-      <h2>What guests say</h2>
+      <h2>{tr.reviewsTitle}</h2>
       <div class="actions">
-        <button type="button" class="button" id="toggle-review-form" aria-expanded="false">Write a review</button>
+        <button type="button" class="button" id="toggle-review-form" aria-expanded="false">{tr.writeReview}</button>
         {site.reviewsUrl && (
-          <a class="button" href={site.reviewsUrl} target="_blank" rel="noopener">Read more reviews</a>
+          <a class="button" href={site.reviewsUrl} target="_blank" rel="noopener">{tr.moreReviews}</a>
         )}
       </div>
     </div>
 
-    <form class="review-form" id="review-form" hidden>
+    <form class="review-form" id="review-form" hidden data-posting={tr.postingReview} data-live={tr.reviewLive} data-err={tr.reviewErr}>
       <div class="date-row">
-        <label>Your name<input name="author" autocomplete="name" required maxlength="80" /></label>
-        <label>Country or city (optional)<input name="country" placeholder="e.g. United Kingdom" maxlength="80" /></label>
+        <label>{tr.yourName}<input name="author" autocomplete="name" required maxlength="80" /></label>
+        <label>{tr.countryOpt}<input name="country" placeholder={tr.countryPlaceholder} maxlength="80" /></label>
       </div>
       <div class="rating-row">
-        <span>Your rating</span>
-        <div class="star-picker" id="star-picker" role="radiogroup" aria-label="Star rating">
+        <span>{tr.yourRating}</span>
+        <div class="star-picker" id="star-picker" role="radiogroup" aria-label={tr.yourRating}>
           {[1, 2, 3, 4, 5].map((n) => (
-            <button type="button" class="star-btn active" data-star={n} aria-label={`${n} ${n === 1 ? 'star' : 'stars'}`} aria-checked={n === 5 ? 'true' : 'false'}>★</button>
+            <button type="button" class="star-btn active" data-star={n} aria-label={`${n} / 5`} aria-checked={n === 5 ? 'true' : 'false'}>★</button>
           ))}
         </div>
         <input type="hidden" name="rating" value="5" />
       </div>
-      <label>Your review<textarea name="quote" rows="3" required maxlength="800" placeholder="Share what you enjoyed about your stay…"></textarea></label>
+      <label>{tr.yourReview}<textarea name="quote" rows="3" required maxlength="800" placeholder={tr.reviewPlaceholder}></textarea></label>
       <div class="actions">
-        <button type="submit" class="button gold" id="post-review-btn">Post review</button>
-        <button type="button" class="plain" id="cancel-review-btn">Cancel</button>
+        <button type="submit" class="button gold" id="post-review-btn">{tr.postReview}</button>
+        <button type="button" class="plain" id="cancel-review-btn">{tr.cancel}</button>
       </div>
       <p id="review-status" role="status"></p>
     </form>
@@ -102,7 +104,7 @@ const stars = (n: string) => {
     <div class="three reviews" id="reviews-list">
       {visibleReviews.map((r) => (
         <blockquote class="review" data-reveal>
-          <p class="stars" aria-label={`${Math.max(1, Math.min(5, Math.round(Number(r.rating) || 5)))} out of 5 stars`}>{stars(r.rating)}</p>
+          <p class="stars" aria-label={`${Math.max(1, Math.min(5, Math.round(Number(r.rating) || 5)))} / 5`}>{stars(r.rating)}</p>
           <p class="quote">“{r.quote}”</p>
           <footer>
             <strong>{r.author}</strong>
@@ -111,12 +113,12 @@ const stars = (n: string) => {
         </blockquote>
       ))}
     </div>
-    <p id="reviews-empty" class="reviews-empty" hidden={visibleReviews.length > 0}>Stayed with us recently? Be the first to share a review.</p>
+    <p id="reviews-empty" class="reviews-empty" hidden={visibleReviews.length > 0}>{tr.emptyReviews}</p>
   </div></section>
   <section class="dark"><div class="wrap">
-    <h2>A quiet stay by the river</h2>
-    <p>Three rooms, a shaded veranda, and calm mornings by the Molapuoya—just minutes from Hikkaduwa Beach. Let us know when you’d like to visit.</p>
-    <p class="actions"><a class="button gold" href="/contact">Check availability</a><a class="button line" href="/rooms">See the rooms</a></p>
+    <h2>{tr.ctaTitle}</h2>
+    <p>{tr.ctaText}</p>
+    <p class="actions"><a class="button gold" href="/contact">{tr.checkAvail}</a><a class="button line" href="/rooms">{tr.seeRooms}</a></p>
   </div></section>
   <script>
     const toggleBtn = document.getElementById('toggle-review-form') as HTMLButtonElement;
@@ -154,7 +156,7 @@ const stars = (n: string) => {
       e.preventDefault();
       const v = Object.fromEntries(new FormData(form)) as Record<string, string>;
       postBtn.disabled = true;
-      statusEl.textContent = 'Posting your review…';
+      statusEl.textContent = form.dataset.posting || 'Posting your review…';
       try {
         const res = await fetch('/api/reviews', {
           method: 'POST',
@@ -194,14 +196,14 @@ const stars = (n: string) => {
 
         form.reset();
         setStars(5);
-        statusEl.textContent = 'Thank you! Your review is now live.';
+        statusEl.textContent = form.dataset.live || 'Thank you! Your review is now live.';
         setTimeout(() => {
           form.hidden = true;
           toggleBtn.setAttribute('aria-expanded', 'false');
           statusEl.textContent = '';
         }, 1600);
       } catch (err) {
-        statusEl.textContent = (err as Error).message || 'Could not post review. Please try again.';
+        statusEl.textContent = (err as Error).message || form.dataset.err || 'Could not post review. Please try again.';
       } finally {
         postBtn.disabled = false;
       }

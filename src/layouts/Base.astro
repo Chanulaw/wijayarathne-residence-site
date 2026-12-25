@@ -4,15 +4,31 @@ import '@fontsource/figtree/latin-400.css';
 import '@fontsource/figtree/latin-600.css';
 import '../styles/site.css';
 import { getContent } from '../lib/content';
+import { getLang, isLang, LANGS, t } from '../lib/i18n';
+
 const { title, description } = Astro.props;
 const { site } = await getContent();
-const nav = [['/', 'Home'], ['/rooms', 'Rooms'], ['/explore', 'Explore'], ['/gallery', 'Gallery'], ['/contact', 'Contact']];
+
+const queryLang = Astro.url.searchParams.get('lang');
+if (isLang(queryLang)) {
+  Astro.cookies.set('lang', queryLang, { path: '/', maxAge: 31_536_000, sameSite: 'lax' });
+}
+const lang = getLang(Astro.cookies, Astro.url);
+const tr = t(lang);
+
+const nav = [
+  ['/', tr.nav.home],
+  ['/rooms', tr.nav.rooms],
+  ['/explore', tr.nav.explore],
+  ['/gallery', tr.nav.gallery],
+  ['/contact', tr.nav.contact],
+];
 const tel = `tel:+${site.whatsapp || site.phone.replace(/\D/g, '')}`;
 const ld = { '@context': 'https://schema.org', '@type': 'LodgingBusiness', name: site.name, telephone: site.phone,
   address: { '@type': 'PostalAddress', addressLocality: 'Thotagamuwa, Hikkaduwa', addressCountry: 'LK' } };
 ---
 <!DOCTYPE html>
-<html lang="en">
+<html lang={lang}>
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
@@ -22,12 +38,24 @@ const ld = { '@context': 'https://schema.org', '@type': 'LodgingBusiness', name:
   <script type="application/ld+json" is:inline set:html={JSON.stringify(ld).replace(/</g, '\\u003c')} />
 </head>
 <body>
-  <a class="skip" href="#main">Skip to content</a>
+  <a class="skip" href="#main">{tr.skip}</a>
   <header class="top">
     <a class="brand" href="/"><img class="logo" src="/logo.svg" alt="" width="34" height="34" /><span>{site.name}</span></a>
-    <nav aria-label="Main">
-      {nav.map(([h, l]) => <a href={h} aria-current={h === Astro.url.pathname ? 'page' : undefined}>{l}</a>)}
-    </nav>
+    <div class="top-right">
+      <nav aria-label="Main">
+        {nav.map(([h, l]) => <a href={h} aria-current={h === Astro.url.pathname ? 'page' : undefined}>{l}</a>)}
+      </nav>
+      <div class="lang-switch" role="group" aria-label="Language">
+        {LANGS.map((l) => (
+          <button
+            type="button"
+            data-lang={l.code}
+            aria-pressed={String(l.code === lang)}
+            title={l.name}
+          >{l.label}</button>
+        ))}
+      </div>
+    </div>
   </header>
   <main id="main"><slot /></main>
   <div class="trim" aria-hidden="true"></div>
@@ -35,16 +63,27 @@ const ld = { '@context': 'https://schema.org', '@type': 'LodgingBusiness', name:
     <div>
       <p class="brand"><img class="logo" src="/logo.svg" alt="" width="32" height="32" /><span>{site.name}</span></p>
       <p>{site.area}</p>
-      {site.mapUrl && <p><a href={site.mapUrl}>Open the area in Google Maps</a></p>}
+      {site.mapUrl && <p><a href={site.mapUrl}>{tr.footer.maps}</a></p>}
     </div>
     <div>
-      <p class="brand">Bookings</p>
+      <p class="brand">{tr.footer.bookings}</p>
       <p>{site.contactName}<br /><a href={tel}>{site.phone}</a></p>
       {site.email && <p><a href={`mailto:${site.email}`}>{site.email}</a></p>}
     </div>
   </footer>
-  {site.whatsapp && <a class="float" href={`https://wa.me/${site.whatsapp}`} target="_blank" rel="noopener">WhatsApp us</a>}
+  {site.whatsapp && <a class="float" href={`https://wa.me/${site.whatsapp}`} target="_blank" rel="noopener">{tr.footer.whatsapp}</a>}
   <script>
+    document.querySelectorAll<HTMLButtonElement>('.lang-switch button[data-lang]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const code = btn.dataset.lang;
+        if (!code) return;
+        document.cookie = `lang=${code}; path=/; max-age=31536000; samesite=lax`;
+        const u = new URL(location.href);
+        u.searchParams.delete('lang');
+        location.href = u.toString();
+      });
+    });
+
     // A photo from another website that fails to load leaves a note instead of a broken icon.
     document.querySelectorAll<HTMLImageElement>('.frame img[src^="http"]').forEach((img) => {
       const swap = () => img.replaceWith(Object.assign(document.createElement('span'), { className: 'nophoto', textContent: 'Photo not available here' }));

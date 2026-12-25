@@ -1,19 +1,21 @@
 ---
 import Base from '../layouts/Base.astro';
 import { getContent } from '../lib/content';
+import { getLang, t } from '../lib/i18n';
 const { gallery } = await getContent();
+const tr = t(getLang(Astro.cookies, Astro.url)).gallery;
 const small = (u: string) => u.replace(/^(\/img\/.+?)(-hd)?\.webp$/, '$1-s.webp');
 ---
-<Base title="Gallery" description="Photos of Wijayarathne Residence in Thotagamuwa, Hikkaduwa.">
+<Base title={tr.title} description="Photos of Wijayarathne Residence in Thotagamuwa, Hikkaduwa.">
   <section class="wrap">
-    <h1>Gallery</h1>
+    <h1>{tr.title}</h1>
     <div class="gallery">
       {gallery.filter((g) => g.image).map((g) => <button type="button" data-full={g.image}><img src={small(g.image)} alt={g.alt} loading="lazy" /></button>)}
     </div>
-    <dialog id="viewer" aria-label="Photo viewer"><img alt="" /><form method="dialog">
-      <button type="button" class="button" data-step="-1">Previous</button>
-      <button class="button">Close</button>
-      <button type="button" class="button" data-step="1">Next</button>
+    <dialog id="viewer" aria-label={tr.title}><img alt="" /><form method="dialog">
+      <button type="button" class="button" data-step="-1">{tr.prev}</button>
+      <button class="button">{tr.close}</button>
+      <button type="button" class="button" data-step="1">{tr.next}</button>
     </form></dialog>
   </section>
   <script>
