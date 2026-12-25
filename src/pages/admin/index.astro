@@ -17,7 +17,7 @@ if (Astro.request.method === 'POST') {
   error = (await logIn(String(form.get('password') ?? ''), ip, Astro.cookies, Astro.url.protocol === 'https:')) ?? '';
   if (!error) return Astro.redirect('/admin');
 }
-const authed = await isAdmin(cookies);
+const authed = await isAdmin(Astro.cookies);
 const [content, availability, inquiries] = authed
   ? await Promise.all([getContent(), getAvailability(), getInquiries()])
   : [null, null, null];
